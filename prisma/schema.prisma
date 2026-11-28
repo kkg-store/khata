@@ -1,0 +1,1374 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  OWNER
+  MANAGER
+  STAFF
+  ACCOUNTANT
+  DELIVERY
+  CUSTOMER
+}
+
+enum OtpPurpose {
+  SIGNUP_VERIFY
+  NEW_DEVICE_LOGIN
+  PASSWORD_RESET
+  EMAIL_CHANGE
+}
+
+enum PermissionKey {
+  VIEW_BALANCES
+  CREATE_ENTRIES
+  EDIT_ENTRIES
+  DELETE_ENTRIES
+  GIVE_DISCOUNTS
+  EXPORT_DATA
+  VIEW_PROFIT
+  MANAGE_INVENTORY
+  MANAGE_ORDERS
+  MANAGE_STAFF
+  MANAGE_PURCHASES
+  VIEW_REPORTS
+  OVERRIDE_CREDIT_LIMIT
+  RECONCILE_DELIVERY
+  MANAGE_REMINDERS
+}
+
+enum WalletType {
+  CASH
+  EASYPAISA
+  JAZZCASH
+  BANK
+}
+
+enum ReminderTriggerType {
+  BEFORE_DUE
+  ON_DUE
+  AFTER_DUE
+  INSTALLMENT_DUE
+  INSTALLMENT_OVERDUE
+  CHEQUE_APPROACHING
+  CHEQUE_BOUNCED
+  MISSED_PROMISE
+  OVER_CREDIT_LIMIT
+  MONTHLY_SETTLEMENT
+  WIN_BACK
+  OWNER_NIGHTLY_DIGEST
+  OWNER_LOW_STOCK
+  OWNER_EXPIRY
+  OWNER_BILL_DUE
+  OWNER_SUSPICIOUS_ACTIVITY
+}
+
+enum ReminderStage {
+  STAGE_1_FRIENDLY
+  STAGE_2_POLITE
+  STAGE_3_FIRM
+  STAGE_4_FINAL
+}
+
+enum TemplateLanguage {
+  UR
+  ROMAN_UR
+  EN
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  SUSPENDED
+}
+
+model User {
+  id             String    @id @default(cuid())
+  name           String?
+  email          String    @unique
+  phone          String?
+  emailVerified  DateTime?
+  image          String?
+  passwordHash   String?
+  role               UserRole  @default(CUSTOMER)
+  pendingKhataNumber String?
+  preferredLang      String    @default("en")
+  urduFont       String    @default("noto_nastaliq")
+  appLockPinHash String?
+  tokenVersion   Int       @default(0)
+  isSuspended    Boolean   @default(false)
+  suspendedAt    DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  accounts        Account[]
+  sessions        Session[]
+  otps            VerificationOtp[]
+  trustedDevices  TrustedDevice[]
+  totpSecret      TotpSecret?
+  backupCodes     BackupCode[]
+  loginAlerts     LoginAlert[]
+  consentRecords  ConsentRecord[]
+  ownedShops      Shop[]            @relation("ShopOwner")
+  shopMemberships ShopMember[]
+  auditLogs       AuditLog[]
+  adminAuditLogs  AdminAuditLog[]
+  parties         Party[]
+  createdTransactions Transaction[] @relation("TransactionCreator")
+  deletedTransactions Transaction[] @relation("TransactionDeleter")
+  closedDayEnds       DayEndClosing[] @relation("DayEndCloser")
+  createdExpenses     Expense[]       @relation("ExpenseCreator")
+  createdTransfers    AccountTransfer[] @relation("TransferCreator")
+  createdPosSales     PosSale[]       @relation("PosSaleCreator")
+  createdSaleReturns  SaleReturn[]    @relation("SaleReturnCreator")
+  customerLinkRequests CustomerLinkRequest[]
+  reviewedLinkRequests CustomerLinkRequest[] @relation("LinkRequestReviewer")
+  paymentSubmissions  PaymentSubmission[]
+  approvedPaymentSubmissions PaymentSubmission[] @relation("PaymentSubmissionApprover")
+  assignedDeliveries         Order[]             @relation("AssignedDeliveries")
+  staffAttendances           StaffAttendance[]   @relation("StaffAttendanceUser")
+  recordedAttendances        StaffAttendance[]   @relation("StaffAttendanceRecorder")
+  staffSalaries              StaffSalaryPayment[] @relation("StaffSalaryUser")
+  paidSalaries               StaffSalaryPayment[] @relation("StaffSalaryPayer")
+  staffAdvances              StaffAdvance[]      @relation("StaffAdvanceUser")
+
+  @@index([phone])
+  @@index([role])
+  @@index([createdAt])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id                  String    @id @default(cuid())
+  sessionToken        String    @unique
+  userId              String
+  expires             DateTime
+  deviceLabel         String?
+  userAgent           String?
+  ipAddress           String?
+  twoFactorVerifiedAt DateTime?
+  lastActiveAt        DateTime  @default(now())
+  revokedAt           DateTime?
+  createdAt           DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expires])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model VerificationOtp {
+  id          String     @id @default(cuid())
+  userId      String?
+  email       String
+  purpose     OtpPurpose
+  codeHash    String
+  attempts    Int        @default(0)
+  lockedUntil DateTime?
+  lastSentAt  DateTime   @default(now())
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  ipAddress   String?
+  createdAt   DateTime   @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose])
+  @@index([expiresAt])
+  @@index([createdAt])
+}
+
+model TrustedDevice {
+  id          String    @id @default(cuid())
+  userId      String
+  tokenHash   String
+  deviceLabel String
+  userAgent   String?
+  ipAddress   String?
+  lastUsedAt  DateTime  @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tokenHash])
+  @@index([expiresAt])
+}
+
+model TotpSecret {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  encryptedSecret String
+  enabled         Boolean   @default(false)
+  verifiedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BackupCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model LoginAlert {
+  id          String    @id @default(cuid())
+  userId      String
+  deviceLabel String
+  ipAddress   String?
+  userAgent   String?
+  isNewDevice Boolean   @default(true)
+  emailSentAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model ConsentRecord {
+  id            String   @id @default(cuid())
+  userId        String
+  consentType   String   @default("DATA_PROCESSING_AND_TERMS")
+  policyVersion String   @default("2026-01")
+  ipAddress     String?
+  userAgent     String?
+  consentedAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([consentedAt])
+}
+
+model Shop {
+  id         String    @id @default(cuid())
+  slug       String    @unique
+  ownerId    String
+  isActive   Boolean   @default(true)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  owner                 User                   @relation("ShopOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  settings              ShopSettings?
+  members               ShopMember[]
+  rolePermissions       RolePermission[]
+  walletAccounts        WalletAccount[]
+  partyTags             PartyTag[]
+  reminderRules         ReminderRule[]
+  reminderTemplates     ReminderTemplate[]
+  reminderChannelConfig ReminderChannelConfig?
+  quietHours            QuietHours?
+  subscription          Subscription?
+  auditLogs             AuditLog[]
+  parties               Party[]
+  transactions          Transaction[]
+  entryTemplates        EntryTemplate[]
+  recurringEntries      RecurringEntry[]
+  partySettlements      PartySettlement[]
+  expenses              Expense[]
+  dayEndClosings        DayEndClosing[]
+  accountTransfers      AccountTransfer[]
+  posSales              PosSale[]
+  saleReturns           SaleReturn[]
+  customerLinkRequests  CustomerLinkRequest[]
+  paymentSubmissions    PaymentSubmission[]
+  installmentPlans      InstallmentPlan[]
+  cheques               Cheque[]
+  reminderJobs          ReminderJob[]
+  categories            Category[]
+  products              Product[]
+  orders                Order[]
+  staffAttendances      StaffAttendance[]
+  staffSalaries         StaffSalaryPayment[]
+  staffAdvances         StaffAdvance[]
+  purchaseBills         PurchaseBill[]
+
+  @@index([ownerId])
+  @@index([createdAt])
+}
+
+model ShopSettings {
+  id                         String   @id @default(cuid())
+  shopId                     String   @unique
+  name                       String   @default("KKGS")
+  fullName                   String   @default("Kamran Karyana General Store")
+  logoUrl                    String?
+  phone                      String   @default("+92-300-0000000")
+  address                    String   @default("Pakistan")
+  tagline                    String   @default("Aap ka bharosa, hamari pehchan")
+  paymentDetails             Json     @default("{}")
+  themeColors                Json     @default("{\"primary\":\"#15803d\",\"accent\":\"#0f766e\"}")
+  timezone                   String   @default("Asia/Karachi")
+  ownerPinHash               String?
+  lateFeeEnabled             Boolean  @default(false)
+  lateFeeFlatPaisa           BigInt   @default(0)
+  monthlySettlementDay       Int      @default(1)
+  defaultCreditLimitPaisa    BigInt?
+  loyaltyEnabled             Boolean  @default(false)
+  loyaltyEarnPer100Pkr       Int      @default(1)
+  loyaltyRedeemPaisaPerPt    Int      @default(100)
+  referralBonusPoints        Int      @default(25)
+  onlineStoreEnabled         Boolean  @default(false)
+  suspiciousLargeAmountPaisa BigInt   @default(5000000)
+  suspiciousAmountMultiplier Int      @default(5)
+  suspiciousOldEditHours     Int      @default(24)
+  suspiciousBurstCount       Int      @default(10)
+  suspiciousBurstMinutes     Int      @default(5)
+  thermalFooterUrdu          String   @default("تشریف آوری کا شکریہ — کامران کریانہ جنرل اسٹور")
+  thermalPaperWidthMm        Int      @default(58)
+  qrCodeToken                String   @unique @default(cuid())
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId])
+}
+
+model ShopMember {
+  id                    String    @id @default(cuid())
+  shopId                String
+  userId                String
+  role                  UserRole
+  baseSalaryPaisa       BigInt    @default(0)
+  recoveryCommissionBps Int       @default(0)
+  preferencesJson       Json?
+  isActive              Boolean   @default(true)
+  invitedById           String?
+  revokedAt             DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, userId])
+  @@index([shopId])
+  @@index([userId])
+}
+
+model RolePermission {
+  id         String        @id @default(cuid())
+  shopId     String
+  role       UserRole
+  permission PermissionKey
+  allowed    Boolean       @default(false)
+  updatedAt  DateTime      @updatedAt
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, role, permission])
+  @@index([shopId])
+}
+
+model WalletAccount {
+  id                  String     @id @default(cuid())
+  shopId              String
+  name                String
+  type                WalletType
+  accountNumber       String?
+  openingBalancePaisa BigInt     @default(0)
+  balancePaisa        BigInt     @default(0)
+  isDefault           Boolean    @default(false)
+  isActive            Boolean    @default(true)
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  shop         Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  fromTransfers AccountTransfer[] @relation("TransferFrom")
+  toTransfers   AccountTransfer[] @relation("TransferTo")
+  expenses      Expense[]
+  dayEndClosings DayEndClosing[]
+  posSales      PosSale[]
+  saleReturns   SaleReturn[]
+  staffSalaries StaffSalaryPayment[]
+  staffAdvances StaffAdvance[]
+  purchaseBills PurchaseBill[]
+
+  @@unique([shopId, name])
+  @@index([shopId])
+}
+
+model PartyTag {
+  id        String   @id @default(cuid())
+  shopId    String
+  name      String
+  color     String   @default("#15803d")
+  createdAt DateTime @default(now())
+
+  shop       Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  partyLinks PartyPartyTag[]
+
+  @@unique([shopId, name])
+  @@index([shopId])
+}
+
+model ReminderRule {
+  id               String              @id @default(cuid())
+  shopId           String
+  code             String
+  name             String
+  triggerType      ReminderTriggerType
+  offsetDays       Int                 @default(0)
+  repeatEveryDays  Int?
+  maxCountPerEntry Int                 @default(6)
+  stage            ReminderStage
+  isEnabled        Boolean             @default(true)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, code])
+  @@index([shopId, isEnabled])
+}
+
+model ReminderTemplate {
+  id          String               @id @default(cuid())
+  shopId      String
+  stage       ReminderStage
+  language    TemplateLanguage
+  triggerType ReminderTriggerType?
+  subject     String?
+  body        String
+  isActive    Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, stage, language])
+  @@index([shopId])
+}
+
+model ReminderChannelConfig {
+  id                        String   @id @default(cuid())
+  shopId                    String   @unique
+  globalShopEnabled         Boolean  @default(true)
+  dryRunMode                Boolean  @default(false)
+  inAppEnabled              Boolean  @default(true)
+  pushEnabled               Boolean  @default(true)
+  emailEnabled              Boolean  @default(true)
+  whatsappCloudEnabled      Boolean  @default(false)
+  smsEnabled                Boolean  @default(false)
+  readyToSendQueueEnabled   Boolean  @default(true)
+  maxPerCustomerPerWeek     Int      @default(3)
+  minGapHours               Int      @default(24)
+  dailyShopLimit            Int      @default(200)
+  dailyCostCapPaisa         BigInt   @default(50000)
+  updatedAt                 DateTime @updatedAt
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId])
+}
+
+model QuietHours {
+  id                 String   @id @default(cuid())
+  shopId             String   @unique
+  timezone           String   @default("Asia/Karachi")
+  startHour          Int      @default(21)
+  endHour            Int      @default(9)
+  skipPrayerWindows  Boolean  @default(true)
+  ramadanAfterIftar  Boolean  @default(true)
+  fridayJummaPause   Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId])
+}
+
+model Plan {
+  id                String   @id @default(cuid())
+  code              String   @unique
+  name              String
+  priceMonthlyPaisa BigInt   @default(0)
+  limitsJson        Json     @default("{}")
+  featuresJson      Json     @default("{}")
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id               String             @id @default(cuid())
+  shopId           String             @unique
+  planId           String
+  status           SubscriptionStatus @default(TRIALING)
+  trialEndsAt      DateTime?
+  currentPeriodEnd DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id])
+
+  @@index([shopId])
+  @@index([status])
+}
+
+model FeatureFlag {
+  id              String   @id @default(cuid())
+  key             String   @unique
+  description     String
+  isGlobalEnabled Boolean  @default(false)
+  shopOverrides   Json     @default("{}")
+  updatedAt       DateTime @updatedAt
+}
+
+model AuditLog {
+  id               String   @id @default(cuid())
+  shopId           String
+  actorId          String
+  action           String
+  entityType       String
+  entityId         String
+  partyId          String?
+  summary          String?
+  beforeJson       Json?
+  afterJson        Json?
+  isSuspicious     Boolean  @default(false)
+  suspiciousReason String?
+  ipAddress        String?
+  createdAt        DateTime @default(now())
+
+  shop  Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, createdAt])
+  @@index([partyId])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  action     String
+  targetType String
+  targetId   String
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  admin User @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, createdAt])
+  @@index([createdAt])
+}
+
+// -------------------------------------------------------------
+// PHASE 2: CORE LEDGER & PARTIES ENUMS & MODELS
+// -------------------------------------------------------------
+
+enum PartyType {
+  CUSTOMER
+  SUPPLIER
+}
+
+enum RiskLevel {
+  LOW
+  NORMAL
+  HIGH
+  BLOCKED
+}
+
+enum SettlementMode {
+  RUNNING
+  MONTHLY_HISAAB
+}
+
+enum TransactionType {
+  UDHAAR_GIVEN
+  PAYMENT_RECEIVED
+  SUPPLIER_BILL
+  SUPPLIER_PAYMENT
+  DISCOUNT_WAIVER
+  BAD_DEBT_WRITEOFF
+  LATE_FEE
+  RETURN_CREDIT
+}
+
+enum ItemUnit {
+  KG
+  GRAM
+  TOLA
+  METER
+  PIECE
+  PACK
+  LITER
+  BORI
+  DOZEN
+  CARTON
+}
+
+enum PaymentMethod {
+  CASH
+  EASYPAISA
+  JAZZCASH
+  BANK
+  CHEQUE
+  CREDIT_ADJUSTMENT
+}
+
+enum RecurringFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+model Party {
+  id                  String         @id @default(cuid())
+  shopId              String
+  userId              String?
+  khataNumber         String
+  type                PartyType      @default(CUSTOMER)
+  name                String
+  urduName            String?
+  romanSearchTokens   String?
+  phone               String?
+  whatsappPhone       String?
+  address             String?
+  notes               String?
+  photoUrl            String?
+  openingBalancePaisa BigInt         @default(0)
+  balancePaisa        BigInt         @default(0)
+  creditLimitPaisa    BigInt?
+  guarantorName       String?
+  guarantorPhone      String?
+  guarantorRelation   String?
+  settlementMode      SettlementMode @default(RUNNING)
+  monthlyCycleDay     Int?
+  harvestDueDate      DateTime?
+  harvestDueNote      String?
+  pauseRemindersUntil DateTime?
+  lateFeeWaived       Boolean        @default(false)
+  trustScore          Int            @default(100)
+  riskLevel           RiskLevel      @default(NORMAL)
+  whatsappConsent     Boolean        @default(true)
+  smsConsent          Boolean        @default(true)
+  isArchived          Boolean        @default(false)
+  mergedIntoPartyId   String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  shop             Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user             User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tags             PartyPartyTag[]
+  transactions     Transaction[]
+  recurringEntries RecurringEntry[]
+  settlements      PartySettlement[]
+  mergedInto       Party?            @relation("PartyMerges", fields: [mergedIntoPartyId], references: [id], onDelete: SetNull)
+  mergedFrom       Party[]           @relation("PartyMerges")
+  posSales         PosSale[]
+  saleReturns      SaleReturn[]
+  customerLinkRequests CustomerLinkRequest[]
+  paymentSubmissions   PaymentSubmission[]
+  installmentPlans     InstallmentPlan[]
+  cheques              Cheque[]
+  reminderJobs         ReminderJob[]
+  orders               Order[]
+  purchaseBills        PurchaseBill[]
+
+  @@unique([shopId, khataNumber])
+  @@index([shopId, type, isArchived])
+  @@index([shopId, phone])
+  @@index([shopId, balancePaisa])
+  @@index([userId])
+}
+
+model PartyPartyTag {
+  partyId    String
+  partyTagId String
+
+  party Party    @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  tag   PartyTag @relation(fields: [partyTagId], references: [id], onDelete: Cascade)
+
+  @@id([partyId, partyTagId])
+  @@index([partyTagId])
+}
+
+model Transaction {
+  id                   String          @id @default(cuid())
+  shopId               String
+  partyId              String
+  createdById          String
+  type                 TransactionType
+  amountPaisa          BigInt
+  consumedAdvancePaisa BigInt          @default(0)
+  runningBalancePaisa  BigInt
+  quantityMilli        Int?
+  unit                 ItemUnit?
+  ratePaisa            BigInt?
+  itemNote             String?
+  attachmentUrl        String?
+  paymentMethod        PaymentMethod   @default(CASH)
+  walletAccountId      String?
+  transactionDate      DateTime        @default(now())
+  dueDate              DateTime?
+  harvestDueNote       String?
+  settlementCycleKey   String?
+  settledAt            DateTime?
+  disputed             Boolean         @default(false)
+  disputeReason        String?
+  disputeStatus        String?         @default("NONE")
+  disputeResolvedAt    DateTime?
+  disputeResolutionNote String?
+  verifiedAt           DateTime?
+  isWrittenOff         Boolean         @default(false)
+  deletedAt            DateTime?
+  deletedById          String?
+  deleteReason         String?
+  clientMutationId     String?         @unique
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  shop          Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  party         Party          @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  createdBy     User           @relation("TransactionCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  deletedBy     User?          @relation("TransactionDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+  walletAccount WalletAccount? @relation(fields: [walletAccountId], references: [id], onDelete: SetNull)
+
+  @@index([shopId, partyId, transactionDate])
+  @@index([shopId, transactionDate])
+  @@index([shopId, type])
+  @@index([deletedAt])
+  @@index([partyId, deletedAt])
+}
+
+model EntryTemplate {
+  id                 String          @id @default(cuid())
+  shopId             String
+  name               String
+  urduName           String?
+  type               TransactionType
+  defaultAmountPaisa BigInt?
+  itemNote           String?
+  unit               ItemUnit?
+  ratePaisa          BigInt?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, name])
+  @@index([shopId])
+}
+
+model RecurringEntry {
+  id          String             @id @default(cuid())
+  shopId      String
+  partyId     String
+  type        TransactionType
+  amountPaisa BigInt
+  itemNote    String?
+  frequency   RecurringFrequency @default(MONTHLY)
+  dayOfMonth  Int?
+  nextRunAt   DateTime
+  isActive    Boolean            @default(true)
+  lastRunAt   DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  shop  Shop  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  party Party @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, isActive, nextRunAt])
+  @@index([partyId])
+}
+
+model PartySettlement {
+  id                 String    @id @default(cuid())
+  shopId             String
+  partyId            String
+  cycleKey           String
+  totalUdhaarPaisa   BigInt    @default(0)
+  totalPaidPaisa     BigInt    @default(0)
+  waiverPaisa        BigInt    @default(0)
+  closingBalancePaisa BigInt   @default(0)
+  settledAt          DateTime  @default(now())
+  createdAt          DateTime  @default(now())
+
+  shop  Shop  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  party Party @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, partyId, cycleKey])
+  @@index([partyId])
+}
+
+// -------------------------------------------------------------
+// PHASE 3: CASH BOOK, WALLETS, POS & RETURNS MODELS
+// -------------------------------------------------------------
+
+model DayEndClosing {
+  id                String        @id @default(cuid())
+  shopId            String
+  walletAccountId   String
+  businessDate      DateTime
+  expectedCashPaisa BigInt
+  actualCashPaisa   BigInt
+  differencePaisa   BigInt
+  denominationsJson Json          @default("{}")
+  notes             String?
+  flagged           Boolean       @default(false)
+  flagReason        String?
+  closedById        String
+  closedAt          DateTime      @default(now())
+
+  shop          Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  walletAccount WalletAccount @relation(fields: [walletAccountId], references: [id], onDelete: Cascade)
+  closedBy      User          @relation("DayEndCloser", fields: [closedById], references: [id], onDelete: Cascade)
+
+  @@index([shopId, businessDate])
+  @@index([walletAccountId])
+}
+
+model AccountTransfer {
+  id            String        @id @default(cuid())
+  shopId        String
+  fromAccountId String
+  toAccountId   String
+  amountPaisa   BigInt
+  note          String?
+  createdById   String
+  createdAt     DateTime      @default(now())
+
+  shop        Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  fromAccount WalletAccount @relation("TransferFrom", fields: [fromAccountId], references: [id], onDelete: Cascade)
+  toAccount   WalletAccount @relation("TransferTo", fields: [toAccountId], references: [id], onDelete: Cascade)
+  createdBy   User          @relation("TransferCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([shopId, createdAt])
+}
+
+model Expense {
+  id              String         @id @default(cuid())
+  shopId          String
+  walletAccountId String?
+  category        String         @default("OTHER")
+  amountPaisa     BigInt
+  expenseDate     DateTime       @default(now())
+  note            String?
+  attachmentUrl   String?
+  createdById     String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  shop          Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  walletAccount WalletAccount? @relation(fields: [walletAccountId], references: [id], onDelete: SetNull)
+  createdBy     User           @relation("ExpenseCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([shopId, expenseDate])
+  @@index([category])
+}
+
+model PosSale {
+  id                     String         @id @default(cuid())
+  shopId                 String
+  receiptNumber          String
+  subtotalPaisa          BigInt
+  discountPaisa          BigInt         @default(0)
+  totalPaisa             BigInt
+  amountPaidPaisa        BigInt
+  changePaisa            BigInt         @default(0)
+  paymentMethod          PaymentMethod  @default(CASH)
+  walletAccountId        String?
+  partyId                String?
+  convertedTransactionId String?        @unique
+  createdById            String
+  clientMutationId       String?        @unique
+  createdAt              DateTime       @default(now())
+
+  shop          Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  walletAccount WalletAccount? @relation(fields: [walletAccountId], references: [id], onDelete: SetNull)
+  party         Party?         @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  createdBy     User           @relation("PosSaleCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  items         PosSaleItem[]
+  saleReturns   SaleReturn[]
+
+  @@unique([shopId, receiptNumber])
+  @@index([shopId, createdAt])
+  @@index([partyId])
+}
+
+model PosSaleItem {
+  id             String   @id @default(cuid())
+  posSaleId      String
+  name           String
+  urduName       String?
+  quantityMilli  Int
+  unit           ItemUnit @default(PIECE)
+  ratePaisa      BigInt
+  lineTotalPaisa BigInt
+
+  posSale PosSale @relation(fields: [posSaleId], references: [id], onDelete: Cascade)
+
+  @@index([posSaleId])
+}
+
+model SaleReturn {
+  id               String           @id @default(cuid())
+  shopId           String
+  posSaleId        String?
+  partyId          String?
+  reason           String
+  totalRefundPaisa BigInt
+  refundMethod     PaymentMethod    @default(CASH)
+  creditToAdvance  Boolean          @default(false)
+  walletAccountId  String?
+  createdById      String
+  createdAt        DateTime         @default(now())
+
+  shop          Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  posSale       PosSale?         @relation(fields: [posSaleId], references: [id], onDelete: SetNull)
+  party         Party?           @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  walletAccount WalletAccount?   @relation(fields: [walletAccountId], references: [id], onDelete: SetNull)
+  createdBy     User             @relation("SaleReturnCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  items         SaleReturnItem[]
+
+  @@index([shopId, createdAt])
+}
+
+model SaleReturnItem {
+  id              String     @id @default(cuid())
+  saleReturnId    String
+  name            String
+  quantityMilli   Int
+  unit            ItemUnit   @default(PIECE)
+  ratePaisa       BigInt
+  lineRefundPaisa BigInt
+
+  saleReturn SaleReturn @relation(fields: [saleReturnId], references: [id], onDelete: Cascade)
+
+  @@index([saleReturnId])
+}
+
+model CustomerLinkRequest {
+  id              String    @id @default(cuid())
+  shopId          String
+  userId          String
+  partyId         String?
+  phone           String
+  khataNumber     String?
+  status          String    @default("PENDING") // PENDING, APPROVED, REJECTED
+  rejectionReason String?
+  reviewedById    String?
+  reviewedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  shop       Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  party      Party? @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  reviewedBy User?  @relation("LinkRequestReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([shopId, status])
+  @@index([userId])
+  @@index([phone])
+}
+
+model PaymentSubmission {
+  id              String        @id @default(cuid())
+  shopId          String
+  partyId         String
+  userId          String
+  amountPaisa     BigInt
+  paymentMethod   PaymentMethod @default(EASYPAISA)
+  transactionRef  String?
+  screenshotUrl   String?
+  note            String?
+  status          String        @default("PENDING") // PENDING, APPROVED, REJECTED
+  rejectionReason String?
+  approvedById    String?
+  approvedAt      DateTime?
+  linkedTxId      String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  shop       Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  party      Party  @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  approvedBy User?  @relation("PaymentSubmissionApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([shopId, status])
+  @@index([partyId])
+  @@index([userId])
+}
+
+model InstallmentPlan {
+  id               String             @id @default(cuid())
+  shopId           String
+  partyId          String
+  totalAmountPaisa BigInt
+  downPaymentPaisa BigInt             @default(0)
+  remainingPaisa   BigInt
+  installmentCount Int
+  frequency        RecurringFrequency @default(MONTHLY)
+  startDate        DateTime
+  status           String             @default("ACTIVE") // ACTIVE, COMPLETED, CANCELLED
+  note             String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  shop         Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  party        Party         @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  installments Installment[]
+
+  @@index([shopId, status])
+  @@index([partyId])
+}
+
+model Installment {
+  id                String          @id @default(cuid())
+  installmentPlanId String
+  sequenceNumber    Int
+  dueDate           DateTime
+  amountPaisa       BigInt
+  paidPaisa         BigInt          @default(0)
+  status            String          @default("PENDING") // PENDING, PAID, OVERDUE
+  paidAt            DateTime?
+  linkedTxId        String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  installmentPlan InstallmentPlan @relation(fields: [installmentPlanId], references: [id], onDelete: Cascade)
+
+  @@index([installmentPlanId, status])
+  @@index([dueDate])
+}
+
+model Cheque {
+  id            String    @id @default(cuid())
+  shopId        String
+  partyId       String
+  chequeNumber  String
+  bankName      String
+  amountPaisa   BigInt
+  issueDate     DateTime  @default(now())
+  clearanceDate DateTime
+  status        String    @default("PENDING") // PENDING, CLEARED, BOUNCED, RETURNED
+  clearedAt     DateTime?
+  bouncedReason String?
+  photoUrl      String?
+  notes         String?
+  linkedTxId    String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  shop  Shop  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  party Party @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, status])
+  @@index([partyId])
+  @@index([clearanceDate])
+}
+
+model ReminderJob {
+  id             String        @id @default(cuid())
+  shopId         String
+  partyId        String
+  ruleCode       String
+  channel        String        // WHATSAPP_MANUAL, IN_APP, EMAIL, WHATSAPP_API, SMS
+  stage          ReminderStage
+  recipientPhone String
+  recipientName  String
+  amountPaisa    BigInt
+  messageText    String
+  status         String        @default("QUEUED") // QUEUED, SENT, SKIPPED, FAILED
+  scheduledFor   DateTime
+  sentAt         DateTime?
+  skipReason     String?
+  createdAt      DateTime      @default(now())
+
+  shop  Shop  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  party Party @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, status, scheduledFor])
+  @@index([partyId])
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PACKING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum DeliveryType {
+  HOME_DELIVERY
+  STORE_PICKUP
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  shopId    String
+  name      String
+  urduName  String?
+  slug      String
+  icon      String?
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  shop     Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@unique([shopId, slug])
+  @@index([shopId])
+}
+
+model Product {
+  id                  String     @id @default(cuid())
+  shopId              String
+  categoryId          String?
+  name                String
+  urduName            String?
+  sku                 String?
+  barcode             String?
+  unit                ItemUnit   @default(PIECE)
+  costPaisa           BigInt     @default(0)
+  retailPricePaisa    BigInt
+  wholesalePricePaisa BigInt?
+  currentStockMilli   Int        @default(0)
+  minStockAlertMilli  Int        @default(5000)
+  expiryDate          DateTime?
+  isActive            Boolean    @default(true)
+  isFeatured          Boolean    @default(false)
+  imageUrl            String?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  shop       Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  category   Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  orderItems        OrderItem[]
+  purchaseBillItems PurchaseBillItem[]
+
+  @@index([shopId, isActive])
+  @@index([shopId, barcode])
+  @@index([categoryId])
+}
+
+model Order {
+  id               String        @id @default(cuid())
+  shopId           String
+  orderNumber      String
+  partyId          String?
+  customerName     String
+  customerPhone    String
+  deliveryType     DeliveryType  @default(HOME_DELIVERY)
+  deliveryAddress  String?
+  deliverySlot     String?
+  status           OrderStatus   @default(PENDING)
+  paymentMethod    PaymentMethod @default(CASH)
+  paymentStatus    String        @default("UNPAID") // UNPAID, PAID, CHARGED_TO_KHATA
+  subtotalPaisa    BigInt
+  deliveryFeePaisa BigInt        @default(0)
+  discountPaisa    BigInt        @default(0)
+  totalPaisa       BigInt
+  notes            String?
+  assignedToUserId String?
+  deliveredAt      DateTime?
+  linkedTxId       String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  shop       Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  party      Party?      @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  assignedTo User?       @relation("AssignedDeliveries", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  items      OrderItem[]
+
+  @@unique([shopId, orderNumber])
+  @@index([shopId, status])
+  @@index([partyId])
+  @@index([assignedToUserId, status])
+}
+
+model OrderItem {
+  id             String   @id @default(cuid())
+  orderId        String
+  productId      String?
+  name           String
+  urduName       String?
+  quantityMilli  Int
+  unit           ItemUnit @default(PIECE)
+  unitPricePaisa BigInt
+  lineTotalPaisa BigInt
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+// -------------------------------------------------------------
+// PHASE 7: INVENTORY PURCHASES & STAFF ATTENDANCE / SALARIES
+// -------------------------------------------------------------
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  HALF_DAY
+  LEAVE
+}
+
+model StaffAttendance {
+  id           String           @id @default(cuid())
+  shopId       String
+  userId       String
+  date         DateTime
+  status       AttendanceStatus @default(PRESENT)
+  checkInTime  DateTime?
+  checkOutTime DateTime?
+  notes        String?
+  recordedById String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  shop       Shop  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user       User  @relation("StaffAttendanceUser", fields: [userId], references: [id], onDelete: Cascade)
+  recordedBy User? @relation("StaffAttendanceRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@unique([shopId, userId, date])
+  @@index([shopId, date])
+  @@index([userId])
+}
+
+model StaffSalaryPayment {
+  id                    String        @id @default(cuid())
+  shopId                String
+  userId                String
+  monthYear             String        // e.g. "2026-11"
+  baseSalaryPaisa       BigInt
+  deductionsPaisa       BigInt        @default(0)
+  bonusesPaisa          BigInt        @default(0)
+  advancesAdjustedPaisa BigInt        @default(0)
+  netPaidPaisa          BigInt
+  paymentDate           DateTime      @default(now())
+  paymentMethod         PaymentMethod @default(CASH)
+  walletAccountId       String?
+  notes                 String?
+  paidById              String?
+  createdAt             DateTime      @default(now())
+
+  shop   Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user   User           @relation("StaffSalaryUser", fields: [userId], references: [id], onDelete: Cascade)
+  wallet WalletAccount? @relation(fields: [walletAccountId], references: [id], onDelete: SetNull)
+  paidBy User?          @relation("StaffSalaryPayer", fields: [paidById], references: [id], onDelete: SetNull)
+
+  @@index([shopId, monthYear])
+  @@index([userId])
+}
+
+model StaffAdvance {
+  id              String        @id @default(cuid())
+  shopId          String
+  userId          String
+  amountPaisa     BigInt
+  date            DateTime      @default(now())
+  reason          String?
+  isSettled       Boolean       @default(false)
+  settledAt       DateTime?
+  paymentMethod   PaymentMethod @default(CASH)
+  walletAccountId String?
+  createdAt       DateTime      @default(now())
+
+  shop   Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user   User           @relation("StaffAdvanceUser", fields: [userId], references: [id], onDelete: Cascade)
+  wallet WalletAccount? @relation(fields: [walletAccountId], references: [id], onDelete: SetNull)
+
+  @@index([shopId, userId])
+}
+
+model PurchaseBill {
+  id               String             @id @default(cuid())
+  shopId           String
+  partyId          String
+  billNumber       String
+  billDate         DateTime           @default(now())
+  totalAmountPaisa BigInt
+  paidAmountPaisa  BigInt             @default(0)
+  paymentMethod    PaymentMethod      @default(CASH)
+  walletAccountId  String?
+  notes            String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  shop   Shop               @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  party  Party              @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  wallet WalletAccount?     @relation(fields: [walletAccountId], references: [id], onDelete: SetNull)
+  items  PurchaseBillItem[]
+
+  @@index([shopId, billDate])
+  @@index([partyId])
+}
+
+model PurchaseBillItem {
+  id             String    @id @default(cuid())
+  purchaseBillId String
+  productId      String
+  quantityMilli  Int
+  unitCostPaisa  BigInt
+  lineTotalPaisa BigInt
+  batchNumber    String?
+  expiryDate     DateTime?
+
+  purchaseBill PurchaseBill @relation(fields: [purchaseBillId], references: [id], onDelete: Cascade)
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseBillId])
+  @@index([productId])
+}
+
+
+
+
+
