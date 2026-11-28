@@ -58,8 +58,25 @@ async function deliverEmail(to: string, subject: string, html: string, text: str
         pass: process.env.SMTP_PASS,
       },
     });
-    await transporter.sendMail({ from, to, subject, html, text });
-    return;
+
+    try {
+      await transporter.sendMail({ from, to, subject, html, text });
+      return;
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      console.error("[KKGS Mailer Error]:", errMsg);
+      if (
+        errMsg.includes("535") ||
+        errMsg.includes("BadCredentials") ||
+        errMsg.includes("EAUTH") ||
+        errMsg.includes("Username and Password not accepted")
+      ) {
+        throw new Error(
+          `Gmail SMTP Authentication Failed (535 BadCredentials): Gmail rejected username "${process.env.SMTP_USER}". Please verify your SMTP_USER and 16-character Google App Password in Vercel.`
+        );
+      }
+      throw new Error(`Email delivery failed: ${errMsg}`);
+    }
   }
 
   // Safe local dev fallback when SMTP/Resend isn't configured yet

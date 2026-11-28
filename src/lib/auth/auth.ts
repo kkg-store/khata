@@ -143,17 +143,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       } else if (account?.provider === "credentials") {
         const trusted = await isCurrentDeviceTrusted(dbUser.id);
         if (!trusted) {
-          try {
-            await issueVerificationOtp({
-              userId: dbUser.id,
-              recipientName: dbUser.name,
-              email: dbUser.email,
-              purpose: OtpPurpose.NEW_DEVICE_LOGIN,
-              ipAddress,
-            });
-          } catch (err) {
-            console.warn("Device OTP issuance on signIn:", err);
-          }
           await recordAndNotifyLoginAlert({
             userId: dbUser.id,
             email: dbUser.email,

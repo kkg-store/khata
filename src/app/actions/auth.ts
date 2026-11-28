@@ -133,6 +133,22 @@ export async function loginWithEmailAction(raw: unknown): Promise<ActionResult<{
   const { isCurrentDeviceTrusted } = await import("@/lib/auth/device");
   const trusted = await isCurrentDeviceTrusted(user.id);
   if (!trusted) {
+    const { ipAddress } = await getRequestMeta();
+    try {
+      await issueVerificationOtp({
+        userId: user.id,
+        recipientName: user.name,
+        email: user.email,
+        purpose: OtpPurpose.NEW_DEVICE_LOGIN,
+        ipAddress,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to deliver verification code.";
+      return {
+        ok: false,
+        error: `Login paused: ${msg}`,
+      };
+    }
     return { ok: true, data: { redirectTo: "/verify-otp?mode=device" } };
   }
   const requires2fa =
@@ -175,11 +191,12 @@ export async function sendOtpAction(raw: unknown): Promise<ActionResult<{ cooldo
       ipAddress,
     });
     return { ok: true, data: { cooldownSeconds: res.cooldownSeconds } };
-  } catch (err) {
+  } catch (err: unknown) {
     if (err instanceof OtpError) {
       return { ok: false, error: err.message, retryAfterSeconds: err.retryAfterSeconds };
     }
-    return { ok: false, error: "Failed to send verification code." };
+    const msg = err instanceof Error ? err.message : "Failed to send verification code.";
+    return { ok: false, error: msg };
   }
 }
 
