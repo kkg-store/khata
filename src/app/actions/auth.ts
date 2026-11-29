@@ -143,6 +143,11 @@ export async function loginWithEmailAction(raw: unknown): Promise<ActionResult<{
         ipAddress,
       });
     } catch (err: unknown) {
+      if (err instanceof OtpError && err.code === "COOLDOWN") {
+        // A code was already dispatched recently and is still valid within its 10-minute window.
+        // Proceed to OTP screen so the user can enter the code.
+        return { ok: true, data: { redirectTo: "/verify-otp?mode=device" } };
+      }
       const msg = err instanceof Error ? err.message : "Failed to deliver verification code.";
       return {
         ok: false,
