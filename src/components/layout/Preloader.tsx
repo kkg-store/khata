@@ -44,14 +44,17 @@ export function Preloader() {
     <AnimatePresence>
       <motion.div
         key="preloader"
-        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--cream-100)] text-[var(--ink-900)] overflow-hidden"
+        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--cream-100)] text-[var(--slate-900)] overflow-hidden"
         initial={{ opacity: 1 }}
         animate={curtainActive ? { y: "-100%" } : { y: 0 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         aria-hidden="true"
       >
-        <div className="flex flex-col items-center max-w-sm px-6 text-center space-y-6">
-          {/* Animated SVG Monogram */}
+        {/* Soft sky-200 curtain backdrop layer */}
+        <div className="absolute inset-0 bg-[var(--sky-100)]/40 pointer-events-none" />
+
+        <div className="relative flex flex-col items-center max-w-sm px-6 text-center space-y-6">
+          {/* Animated SVG Monogram in blue-600 on cream-50 */}
           <svg
             className="w-20 h-20"
             viewBox="0 0 100 100"
@@ -65,17 +68,17 @@ export function Preloader() {
               width="90"
               height="90"
               rx="18"
-              stroke="var(--ink-900)"
+              stroke="var(--sky-300)"
               strokeWidth="2.5"
               fill="var(--cream-50)"
               initial={{ pathLength: 0 }}
               animate={{ pathLength: 1 }}
               transition={{ duration: 0.6, ease: "easeInOut" }}
             />
-            {/* Monogram Strokes */}
+            {/* Monogram Strokes in blue-600 */}
             <motion.path
               d="M28 26V74"
-              stroke="var(--ink-900)"
+              stroke="var(--blue-600)"
               strokeWidth="4.5"
               strokeLinecap="round"
               initial={{ pathLength: 0 }}
@@ -84,7 +87,7 @@ export function Preloader() {
             />
             <motion.path
               d="M28 50L54 26"
-              stroke="var(--ink-900)"
+              stroke="var(--blue-600)"
               strokeWidth="4.5"
               strokeLinecap="round"
               initial={{ pathLength: 0 }}
@@ -93,7 +96,7 @@ export function Preloader() {
             />
             <motion.path
               d="M40 38L66 74"
-              stroke="var(--ink-900)"
+              stroke="var(--blue-600)"
               strokeWidth="4.5"
               strokeLinecap="round"
               initial={{ pathLength: 0 }}
@@ -102,7 +105,7 @@ export function Preloader() {
             />
             <motion.path
               d="M48 50H72V68C72 71.3 69.3 74 66 74H56"
-              stroke="var(--olive-700)"
+              stroke="var(--blue-700)"
               strokeWidth="3.5"
               strokeLinecap="round"
               initial={{ pathLength: 0 }}
@@ -114,7 +117,7 @@ export function Preloader() {
           {/* Shop Name & Subtitle */}
           <div className="space-y-1">
             <motion.h2
-              className="font-serif text-xl font-bold tracking-tight text-[var(--ink-900)]"
+              className="font-serif text-xl font-bold tracking-tight text-[var(--slate-900)]"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.3 }}
@@ -122,7 +125,7 @@ export function Preloader() {
               Kamran Karyana General Store
             </motion.h2>
             <motion.p
-              className="text-xs font-mono uppercase tracking-widest text-[var(--ink-500)]"
+              className="text-xs font-mono uppercase tracking-widest text-[var(--slate-500)]"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3, delay: 0.4 }}
@@ -131,10 +134,10 @@ export function Preloader() {
             </motion.p>
           </div>
 
-          {/* Thin Progress Bar */}
-          <div className="w-48 h-1 rounded-full bg-[var(--cream-300)] overflow-hidden">
+          {/* Thin Sky-200 Progress Bar with Blue-600 active runner */}
+          <div className="w-48 h-1 rounded-full bg-[var(--sky-200)] overflow-hidden">
             <motion.div
-              className="h-full bg-[var(--ink-900)]"
+              className="h-full bg-[var(--blue-600)]"
               initial={{ width: "0%" }}
               animate={{ width: "100%" }}
               transition={{ duration: 0.8, ease: "easeInOut" }}

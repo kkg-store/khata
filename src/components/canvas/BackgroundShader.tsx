@@ -17,7 +17,6 @@ precision mediump float;
 uniform vec2 u_resolution;
 uniform float u_time;
 uniform vec2 u_mouse;
-uniform float u_is_dark;
 
 // Hash noise function
 float hash(vec2 p) {
@@ -54,43 +53,32 @@ void main() {
   vec2 uv = gl_FragCoord.xy / u_resolution.xy;
   vec2 p = (gl_FragCoord.xy * 2.0 - u_resolution.xy) / min(u_resolution.x, u_resolution.y);
 
-  // Slow liquid paper drift
-  float t = u_time * 0.12;
+  // Slow liquid paper-sky drift
+  float t = u_time * 0.10;
   vec2 flow = vec2(
-    fbm(p * 0.8 + vec2(t * 0.3, t * 0.2)),
-    fbm(p * 0.8 - vec2(t * 0.2, t * 0.4))
+    fbm(p * 0.75 + vec2(t * 0.25, t * 0.15)),
+    fbm(p * 0.75 - vec2(t * 0.15, t * 0.30))
   );
 
-  float density = fbm(p * 1.2 + flow * 1.5);
+  float density = fbm(p * 1.1 + flow * 1.4);
 
-  // Mouse ink interaction
+  // Soft sky-blue wash tracking cursor (no dark ink)
   vec2 mouseNorm = (u_mouse * 2.0 - 1.0);
   float distToMouse = length(p - vec2(mouseNorm.x, -mouseNorm.y));
-  float inkVein = smoothstep(0.45, 0.02, distToMouse) * 0.12;
+  float skyWashFactor = smoothstep(0.55, 0.05, distToMouse) * 0.30;
 
-  // Paper grain
-  float grain = (hash(uv * 420.0 + fract(u_time * 0.01)) - 0.5) * 0.035;
+  // Delicate paper-sky grain
+  float grain = (hash(uv * 420.0 + fract(u_time * 0.01)) - 0.5) * 0.025;
 
-  // Cream & Paper Ledger Palette
-  vec3 cLightBase = vec3(0.96, 0.933, 0.875); // Cream-100 #F5EEDF
-  vec3 cLightBlob = vec3(0.984, 0.969, 0.933); // Cream-50 #FBF7EE
-  vec3 cLightMuted = vec3(0.922, 0.882, 0.800); // Cream-200 #EBE1CC
-  vec3 cLightInk = vec3(0.11, 0.094, 0.075);   // Ink-900 #1C1813
+  // Cream & Soft Blue Palette
+  vec3 cCream100 = vec3(0.973, 0.949, 0.894); // #F8F2E4 page background
+  vec3 cCream50  = vec3(1.0, 0.984, 0.949);   // #FFFBF2 card surface
+  vec3 cSky100   = vec3(0.890, 0.933, 0.973); // #E3EEF8 powder blue
+  vec3 cSkyWash  = vec3(0.812, 0.878, 0.945); // #CFE0F1 soft cursor wash
 
-  // Dark Warm Charcoal Palette
-  vec3 cDarkBase = vec3(0.082, 0.071, 0.055);
-  vec3 cDarkBlob = vec3(0.118, 0.102, 0.082);
-  vec3 cDarkMuted = vec3(0.157, 0.137, 0.110);
-  vec3 cDarkInk = vec3(0.953, 0.922, 0.855);
-
-  vec3 base = mix(cLightBase, cDarkBase, u_is_dark);
-  vec3 blob = mix(cLightBlob, cDarkBlob, u_is_dark);
-  vec3 muted = mix(cLightMuted, cDarkMuted, u_is_dark);
-  vec3 ink = mix(cLightInk, cDarkInk, u_is_dark);
-
-  vec3 color = mix(base, blob, smoothstep(0.3, 0.7, density));
-  color = mix(color, muted, flow.x * 0.35);
-  color = mix(color, ink, inkVein);
+  vec3 color = mix(cCream100, cCream50, smoothstep(0.2, 0.8, density));
+  color = mix(color, cSky100, flow.x * 0.45);
+  color = mix(color, cSkyWash, skyWashFactor);
   color += grain;
 
   gl_FragColor = vec4(color, 1.0);
@@ -129,7 +117,6 @@ export function BackgroundShader() {
     }
 
     const geometry = new Triangle(gl);
-    const isDark = document.documentElement.classList.contains("dark") ? 1.0 : 0.0;
 
     const program = new Program(gl, {
       vertex: VERT_SHADER,
@@ -138,7 +125,6 @@ export function BackgroundShader() {
         u_resolution: { value: [canvas.width, canvas.height] },
         u_time: { value: 0 },
         u_mouse: { value: [0.5, 0.5] },
-        u_is_dark: { value: isDark },
       },
     });
 
@@ -190,7 +176,7 @@ export function BackgroundShader() {
 
       // 30-45fps throttle on low-end
       const delta = time - lastTime;
-      if (delta < 22) return; // Cap ~45fps for smooth low CPU consumption
+      if (delta < 22) return;
       lastTime = time;
 
       program.uniforms.u_time.value = time * 0.001;
@@ -213,7 +199,7 @@ export function BackgroundShader() {
   if (isOff || !webglSupported) {
     return (
       <div
-        className="fixed inset-0 pointer-events-none -z-10 bg-[var(--cream-100)] dark:bg-[var(--cream-100)] paper-grain"
+        className="fixed inset-0 pointer-events-none -z-10 bg-[var(--cream-100)] paper-grain"
         aria-hidden="true"
       />
     );

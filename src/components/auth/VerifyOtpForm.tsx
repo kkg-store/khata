@@ -53,7 +53,6 @@ export function VerifyOtpForm({
       return;
     }
 
-    // Single digit input
     const char = cleaned.slice(-1);
     const next = [...digits];
     next[index] = char;
@@ -149,18 +148,18 @@ export function VerifyOtpForm({
       className="space-y-6"
     >
       <div className="flex items-center gap-3">
-        <div className="h-11 w-11 rounded-2xl bg-[var(--olive-100)] text-[var(--olive-700)] flex items-center justify-center border border-[var(--olive-700)]/20 shadow-sm">
+        <div className="h-11 w-11 rounded-2xl bg-[var(--green-100)] text-[var(--green-700)] flex items-center justify-center border border-[var(--green-700)]/20 shadow-sm">
           <ShieldCheck className="h-6 w-6" />
         </div>
         <div>
-          <h1 className="font-serif text-xl font-bold tracking-tight text-[var(--ink-900)]">
+          <h1 className="font-serif text-xl font-bold tracking-tight text-[var(--slate-900)]">
             {dict.otpTitle}
           </h1>
-          <p className="text-xs text-[var(--ink-500)]">{maskedEmail}</p>
+          <p className="text-xs text-[var(--slate-500)]">{maskedEmail}</p>
         </div>
       </div>
 
-      <p className="text-xs text-[var(--ink-700)] leading-relaxed">
+      <p className="text-xs text-[var(--slate-800)] leading-relaxed">
         {dict.otpSubtitle}
       </p>
 
@@ -172,7 +171,7 @@ export function VerifyOtpForm({
             initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: [0, -6, 6, -4, 4, -2, 2, 0] }}
             exit={{ opacity: 0, height: 0 }}
-            className="rounded-xl bg-[var(--clay-100)] border border-[var(--clay-600)]/30 px-3.5 py-2.5 text-xs font-medium text-[var(--clay-600)] flex items-start gap-2.5"
+            className="rounded-xl bg-[var(--rose-100)] border border-[var(--rose-600)]/30 px-3.5 py-2.5 text-xs font-medium text-[var(--rose-600)] flex items-start gap-2.5"
           >
             <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{error}</span>
@@ -183,7 +182,7 @@ export function VerifyOtpForm({
           <motion.div
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-xl bg-[var(--olive-100)] border border-[var(--olive-700)]/30 px-3.5 py-2.5 text-xs font-medium text-[var(--olive-700)] flex items-start gap-2.5"
+            className="rounded-xl bg-[var(--green-100)] border border-[var(--green-700)]/30 px-3.5 py-2.5 text-xs font-medium text-[var(--green-700)] flex items-start gap-2.5"
           >
             <Check className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{info}</span>
@@ -200,7 +199,7 @@ export function VerifyOtpForm({
       >
         {/* 6 Digit Input Boxes */}
         <div>
-          <label className="text-xs font-semibold text-[var(--ink-700)] block mb-2.5">
+          <label className="text-xs font-semibold text-[var(--slate-800)] block mb-2.5">
             6-Digit Verification Code
           </label>
           <div className="grid grid-cols-6 gap-2 sm:gap-2.5" onPaste={handlePaste}>
@@ -232,12 +231,12 @@ export function VerifyOtpForm({
                     disabled={isPending || isSuccess}
                     className={`w-full h-12 sm:h-14 rounded-xl text-center font-mono text-xl sm:text-2xl font-bold border transition focus:outline-none focus:ring-2 ${
                       isSuccess
-                        ? "border-[var(--olive-700)] bg-[var(--olive-100)] text-[var(--olive-700)]"
+                        ? "border-[var(--green-700)] bg-[var(--green-100)] text-[var(--green-700)]"
                         : error
-                          ? "border-[var(--clay-600)] bg-[var(--clay-100)] text-[var(--clay-600)]"
+                          ? "border-[var(--rose-600)] bg-[var(--rose-100)] text-[var(--rose-600)]"
                           : isFilled
-                            ? "border-[var(--ink-900)] bg-[var(--cream-50)] text-[var(--ink-900)] shadow-sm"
-                            : "border-[var(--cream-300)] bg-[var(--cream-50)] text-[var(--ink-900)] focus:ring-[var(--ink-900)]"
+                            ? "border-[var(--blue-600)] bg-[var(--cream-50)] text-[var(--slate-900)] shadow-sm"
+                            : "border-[var(--sky-200)] bg-[var(--cream-50)] text-[var(--slate-900)] focus:ring-[var(--blue-600)]"
                     }`}
                   />
                 </motion.div>
@@ -248,25 +247,25 @@ export function VerifyOtpForm({
 
         {/* Optional Khata Number */}
         <div>
-          <label className="text-xs font-semibold text-[var(--ink-700)] block mb-1">
+          <label className="text-xs font-semibold text-[var(--slate-800)] block mb-1">
             {dict.khataNumberLabel}
           </label>
           <input
             type="text"
             value={khataNumber}
             onChange={(e) => setKhataNumber(e.target.value.toUpperCase())}
-            className="w-full min-h-11 rounded-xl border border-[var(--cream-300)] bg-[var(--cream-50)] px-3 text-xs font-mono text-[var(--ink-900)] focus:outline-none focus:ring-2 focus:ring-[var(--ink-900)]"
+            className="w-full min-h-[44px] rounded-xl border border-[var(--sky-200)] bg-[var(--cream-50)] px-3 text-base sm:text-xs font-mono text-[var(--slate-900)] focus:outline-none focus:ring-2 focus:ring-[var(--blue-600)]"
             placeholder={dict.khataNumberPlaceholder}
           />
         </div>
 
         {/* Remember Device Checkbox */}
-        <label className="flex items-center gap-2.5 text-xs text-[var(--ink-700)] cursor-pointer select-none">
+        <label className="flex items-center gap-2.5 text-xs text-[var(--slate-800)] cursor-pointer select-none">
           <input
             type="checkbox"
             checked={rememberDevice}
             onChange={(e) => setRememberDevice(e.target.checked)}
-            className="h-4 w-4 rounded accent-[var(--ink-900)] border-[var(--cream-300)]"
+            className="h-4 w-4 rounded accent-[var(--blue-600)] border-[var(--sky-200)]"
           />
           <span>{dict.rememberDevice}</span>
         </label>
@@ -275,13 +274,13 @@ export function VerifyOtpForm({
         <button
           type="submit"
           disabled={isPending || isSuccess || digits.join("").length !== 6}
-          className="w-full min-h-11 rounded-xl bg-[var(--ink-900)] text-[var(--cream-50)] font-semibold text-xs tracking-wide flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-60 transition shadow-sm active:scale-[0.98]"
+          className="ledger-btn-primary w-full text-xs tracking-wide flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]"
         >
           {isPending ? (
             <span>Verifying code...</span>
           ) : isSuccess ? (
             <>
-              <Check className="h-4 w-4 text-[var(--olive-700)]" />
+              <Check className="h-4 w-4 text-[var(--cream-50)]" />
               <span>Device Verified!</span>
             </>
           ) : (
@@ -290,26 +289,26 @@ export function VerifyOtpForm({
         </button>
       </form>
 
-      {/* Resend & Cooldown Ring */}
-      <div className="flex items-center justify-between pt-2 text-xs border-t border-[var(--cream-300)]">
+      {/* Resend & Cooldown Ring in Blue-600 & Sky-200 */}
+      <div className="flex items-center justify-between pt-2 text-xs border-t border-[var(--sky-200)]">
         <button
           type="button"
           onClick={onResend}
           disabled={isPending || cooldown > 0}
-          className="inline-flex items-center gap-2 font-semibold text-[var(--ink-900)] disabled:text-[var(--ink-500)] hover:underline"
+          className="min-h-[44px] inline-flex items-center gap-2 font-semibold text-[var(--blue-600)] disabled:text-[var(--slate-500)] hover:underline"
         >
           {cooldown > 0 && (
             <div className="relative w-4 h-4">
               <svg className="w-4 h-4 -rotate-90" viewBox="0 0 36 36">
                 <path
-                  className="text-[var(--cream-300)]"
+                  className="text-[var(--sky-200)]"
                   strokeWidth="4"
                   stroke="currentColor"
                   fill="none"
                   d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                 />
                 <path
-                  className="text-[var(--ink-900)]"
+                  className="text-[var(--blue-600)]"
                   strokeDasharray={`${(cooldown / 60) * 100}, 100`}
                   strokeWidth="4"
                   strokeLinecap="round"
@@ -328,7 +327,7 @@ export function VerifyOtpForm({
         <form action={signOutCurrentAction}>
           <button
             type="submit"
-            className="text-[var(--ink-500)] hover:text-[var(--ink-900)] underline"
+            className="min-h-[44px] px-2 text-[var(--slate-500)] hover:text-[var(--slate-900)] underline flex items-center"
           >
             Sign out
           </button>

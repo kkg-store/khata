@@ -52,10 +52,10 @@ export function LoginForm({
       className="space-y-6"
     >
       <div>
-        <h1 className="font-serif text-2xl font-bold tracking-tight text-[var(--ink-900)]">
+        <h1 className="font-serif text-2xl font-bold tracking-tight text-[var(--slate-900)]">
           {dict.loginTitle}
         </h1>
-        <p className="text-xs text-[var(--ink-500)] mt-1">
+        <p className="text-xs text-[var(--slate-500)] mt-1">
           {fullName} — {dict.loginSubtitle}
         </p>
       </div>
@@ -69,7 +69,7 @@ export function LoginForm({
             animate={{ opacity: 1, x: [0, -6, 6, -4, 4, -2, 2, 0] }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.35 }}
-            className="rounded-xl bg-[var(--clay-100)] border border-[var(--clay-600)]/30 px-3.5 py-2.5 text-xs font-medium text-[var(--clay-600)] flex items-start gap-2.5"
+            className="rounded-xl bg-[var(--rose-100)] border border-[var(--rose-600)]/30 px-3.5 py-2.5 text-xs font-medium text-[var(--rose-600)] flex items-start gap-2.5"
           >
             <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{error}</span>
@@ -82,7 +82,7 @@ export function LoginForm({
           <button
             type="button"
             onClick={() => signIn("google", { callbackUrl: "/" })}
-            className="w-full min-h-11 rounded-xl border border-[var(--cream-300)] bg-[var(--cream-50)] hover:bg-[var(--cream-200)] font-semibold text-xs text-[var(--ink-900)] flex items-center justify-center gap-2.5 shadow-sm transition active:scale-[0.98]"
+            className="w-full min-h-[44px] rounded-xl border border-[var(--sky-200)] bg-[var(--cream-50)] hover:bg-[var(--sky-100)] font-semibold text-xs text-[var(--slate-900)] flex items-center justify-center gap-2.5 shadow-sm transition active:scale-[0.98]"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24">
               <path
@@ -106,29 +106,29 @@ export function LoginForm({
           </button>
 
           <div className="relative flex items-center py-1">
-            <div className="flex-grow border-t border-[var(--cream-300)]" />
-            <span className="mx-3 text-[10px] uppercase font-mono tracking-widest text-[var(--ink-500)]">
+            <div className="flex-grow border-t border-[var(--sky-200)]" />
+            <span className="mx-3 text-[10px] uppercase font-mono tracking-widest text-[var(--slate-500)]">
               or
             </span>
-            <div className="flex-grow border-t border-[var(--cream-300)]" />
+            <div className="flex-grow border-t border-[var(--sky-200)]" />
           </div>
         </div>
       )}
 
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-[var(--ink-700)] block">
+          <label className="text-xs font-semibold text-[var(--slate-800)] block">
             {dict.emailLabel}
           </label>
           <div className="relative">
-            <Mail className="h-4 w-4 text-[var(--ink-500)] absolute start-3.5 top-3.5 pointer-events-none" />
+            <Mail className="h-4 w-4 text-[var(--slate-500)] absolute start-3.5 top-3.5 pointer-events-none" />
             <input
               type="email"
               required
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full min-h-11 rounded-xl border border-[var(--cream-300)] bg-[var(--cream-50)] ps-10 pe-3 text-sm text-[var(--ink-900)] placeholder:text-[var(--ink-500)] focus:outline-none focus:ring-2 focus:ring-[var(--ink-900)] transition"
+              className="w-full min-h-[44px] rounded-xl border border-[var(--sky-200)] bg-[var(--cream-50)] ps-10 pe-3 text-base sm:text-sm text-[var(--slate-900)] placeholder:text-[var(--slate-500)] focus:outline-none focus:ring-2 focus:ring-[var(--blue-600)] transition"
               placeholder="name@example.com"
             />
           </div>
@@ -136,31 +136,31 @@ export function LoginForm({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-[var(--ink-700)]">
+            <label className="text-xs font-semibold text-[var(--slate-800)]">
               {dict.passwordLabel}
             </label>
             <Link
               href="/forgot-password"
-              className="text-xs font-medium text-[var(--ink-900)] hover:underline"
+              className="text-xs font-semibold text-[var(--blue-600)] hover:text-[var(--blue-700)] hover:underline"
             >
               {dict.forgotPassword}
             </Link>
           </div>
           <div className="relative">
-            <Lock className="h-4 w-4 text-[var(--ink-500)] absolute start-3.5 top-3.5 pointer-events-none" />
+            <Lock className="h-4 w-4 text-[var(--slate-500)] absolute start-3.5 top-3.5 pointer-events-none" />
             <input
               type={showPassword ? "text" : "password"}
               required
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full min-h-11 rounded-xl border border-[var(--cream-300)] bg-[var(--cream-50)] ps-10 pe-10 text-sm text-[var(--ink-900)] placeholder:text-[var(--ink-500)] focus:outline-none focus:ring-2 focus:ring-[var(--ink-900)] transition"
+              className="w-full min-h-[44px] rounded-xl border border-[var(--sky-200)] bg-[var(--cream-50)] ps-10 pe-10 text-base sm:text-sm text-[var(--slate-900)] placeholder:text-[var(--slate-500)] focus:outline-none focus:ring-2 focus:ring-[var(--blue-600)] transition"
               placeholder="••••••••"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute end-3 top-3 text-[var(--ink-500)] hover:text-[var(--ink-900)]"
+              className="min-h-[44px] min-w-[44px] absolute end-1 top-0 flex items-center justify-center text-[var(--slate-500)] hover:text-[var(--slate-900)]"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -168,12 +168,12 @@ export function LoginForm({
           </div>
         </div>
 
-        <label className="flex items-center gap-2.5 text-xs text-[var(--ink-700)] cursor-pointer select-none">
+        <label className="flex items-center gap-2.5 text-xs text-[var(--slate-800)] cursor-pointer select-none">
           <input
             type="checkbox"
             checked={rememberDevice}
             onChange={(e) => setRememberDevice(e.target.checked)}
-            className="h-4 w-4 rounded accent-[var(--ink-900)] border-[var(--cream-300)]"
+            className="h-4 w-4 rounded accent-[var(--blue-600)] border-[var(--sky-200)]"
           />
           <span>{dict.rememberDevice}</span>
         </label>
@@ -181,7 +181,7 @@ export function LoginForm({
         <button
           type="submit"
           disabled={isPending || isSuccess}
-          className="w-full min-h-11 rounded-xl bg-[var(--ink-900)] text-[var(--cream-50)] font-semibold text-xs tracking-wide flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-60 transition shadow-sm active:scale-[0.98]"
+          className="ledger-btn-primary w-full text-xs tracking-wide flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]"
         >
           {isPending ? (
             <>
@@ -190,7 +190,7 @@ export function LoginForm({
             </>
           ) : isSuccess ? (
             <>
-              <Check className="h-4 w-4 text-[var(--olive-700)]" />
+              <Check className="h-4 w-4 text-[var(--green-700)]" />
               <span>Verified!</span>
             </>
           ) : (
@@ -199,9 +199,9 @@ export function LoginForm({
         </button>
       </form>
 
-      <p className="text-center text-xs text-[var(--ink-500)]">
+      <p className="text-center text-xs text-[var(--slate-500)]">
         {dict.noAccount}{" "}
-        <Link href="/signup" className="font-semibold text-[var(--ink-900)] hover:underline">
+        <Link href="/signup" className="font-semibold text-[var(--blue-600)] hover:text-[var(--blue-700)] hover:underline">
           {dict.signUpBtn}
         </Link>
       </p>

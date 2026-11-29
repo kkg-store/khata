@@ -49,7 +49,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#1C1813",
+  themeColor: "#F8F2E4",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -72,14 +73,12 @@ export default async function RootLayout({
       lang={uiPrefs.lang}
       dir={dir}
       data-urdu-font={uiPrefs.urduFont}
-      className={`${dmSans.variable} ${fraunces.variable} ${notoUrdu.variable} ${uiPrefs.theme === "dark" ? "dark" : ""} h-full antialiased`}
-      style={
-        {
-          "--kkgs-primary": branding.primaryColor,
-          "--kkgs-accent": branding.accentColor,
-        } as React.CSSProperties
-      }
+      className={`${dmSans.variable} ${fraunces.variable} ${notoUrdu.variable} h-full antialiased`}
+      style={{ colorScheme: "light" }}
     >
+      <head>
+        <meta name="color-scheme" content="light" />
+      </head>
       <body className="min-h-full bg-background text-foreground flex flex-col">
         <AppProviders>{children}</AppProviders>
       </body>

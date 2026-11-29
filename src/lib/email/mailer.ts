@@ -15,7 +15,7 @@ const DEFAULT_BRANDING: ShopBrandingForEmail = {
   phone: "+92-300-0000000",
   address: "Pakistan",
   tagline: "Trusted Digital Khata & Store",
-  primaryColor: "#15803d",
+  primaryColor: "#3F72AF",
 };
 
 function escapeHtml(str: string): string {
@@ -93,7 +93,7 @@ export async function sendOtpEmail(params: {
   branding?: Partial<ShopBrandingForEmail>;
 }) {
   const brand = { ...DEFAULT_BRANDING, ...params.branding };
-  const color = /^#[0-9a-fA-F]{6}$/.test(brand.primaryColor ?? "") ? brand.primaryColor! : "#15803d";
+  const color = /^#[0-9a-fA-F]{6}$/.test(brand.primaryColor ?? "") ? brand.primaryColor! : "#3F72AF";
 
   const purposeTitle =
     params.purpose === "PASSWORD_RESET"
@@ -162,7 +162,7 @@ export async function sendNewDeviceAlertEmail(params: {
   branding?: Partial<ShopBrandingForEmail>;
 }) {
   const brand = { ...DEFAULT_BRANDING, ...params.branding };
-  const color = /^#[0-9a-fA-F]{6}$/.test(brand.primaryColor ?? "") ? brand.primaryColor! : "#15803d";
+  const color = /^#[0-9a-fA-F]{6}$/.test(brand.primaryColor ?? "") ? brand.primaryColor! : "#3F72AF";
   const subject = `${brand.name} Khata — New Device Login Alert`;
   const text = `New login detected on your ${brand.fullName} account.\nDevice: ${params.deviceLabel}\nIP: ${params.ipAddress}\nTime (PKT): ${params.timeKarachi}\nIf this wasn't you, change your password and log out from all devices immediately.`;
 

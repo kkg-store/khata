@@ -2,18 +2,17 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Languages, Moon, Sun } from "lucide-react";
+import { Languages } from "lucide-react";
 import { updateUiPreferencesAction } from "@/app/actions/auth";
 import type { LocaleCode, UrduFontChoice } from "@/lib/i18n/dictionaries";
 
 export function TopControls({
   lang,
   urduFont,
-  theme,
 }: {
   lang: LocaleCode;
   urduFont: UrduFontChoice;
-  theme: "light" | "dark";
+  theme?: "light" | "dark";
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -22,14 +21,6 @@ export function TopControls({
     const nextLang: LocaleCode = lang === "en" ? "ur" : "en";
     startTransition(async () => {
       await updateUiPreferencesAction({ lang: nextLang });
-      router.refresh();
-    });
-  };
-
-  const toggleTheme = () => {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    startTransition(async () => {
-      await updateUiPreferencesAction({ theme: nextTheme });
       router.refresh();
     });
   };
@@ -50,7 +41,7 @@ export function TopControls({
           type="button"
           onClick={toggleFont}
           disabled={isPending}
-          className="min-h-10 px-2.5 rounded-lg border border-border bg-card text-xs font-medium hover:bg-muted transition"
+          className="min-h-11 px-3 rounded-xl border border-[var(--sky-200)] bg-[var(--cream-50)] text-xs font-medium text-[var(--slate-800)] hover:bg-[var(--sky-100)] transition"
           title="Switch Urdu Font"
         >
           {urduFont === "noto_nastaliq" ? "Noto" : "Jameel"}
@@ -60,19 +51,10 @@ export function TopControls({
         type="button"
         onClick={toggleLanguage}
         disabled={isPending}
-        className="min-h-10 px-3 rounded-lg border border-border bg-card text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-muted transition"
+        className="min-h-11 px-3.5 rounded-xl border border-[var(--sky-200)] bg-[var(--cream-50)] text-xs font-semibold text-[var(--slate-800)] inline-flex items-center gap-2 hover:bg-[var(--sky-100)] hover:text-[var(--blue-700)] shadow-sm transition"
       >
-        <Languages className="h-4 w-4 text-[var(--kkgs-primary)]" />
+        <Languages className="h-4 w-4 text-[var(--blue-600)]" />
         <span>{lang === "en" ? "اردو" : "English"}</span>
-      </button>
-      <button
-        type="button"
-        onClick={toggleTheme}
-        disabled={isPending}
-        aria-label="Toggle dark mode"
-        className="min-h-10 min-w-10 rounded-lg border border-border bg-card inline-flex items-center justify-center hover:bg-muted transition"
-      >
-        {theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
       </button>
     </div>
   );
