@@ -1,12 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Nastaliq_Urdu } from "next/font/google";
+import { DM_Sans, Fraunces, Noto_Nastaliq_Urdu } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { getActiveShopBranding } from "@/lib/auth/branding";
 import { getServerUiPrefs } from "@/lib/i18n/server";
 
-const inter = Inter({
-  variable: "--font-inter",
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
   display: "swap",
 });
@@ -33,14 +39,17 @@ export async function generateMetadata(): Promise<Metadata> {
       title: `${branding.name} Khata`,
     },
     icons: {
-      icon: "/icons/icon-192.png",
+      icon: [
+        { url: "/favicon.svg", type: "image/svg+xml" },
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      ],
       apple: "/icons/icon-192.png",
     },
   };
 }
 
 export const viewport: Viewport = {
-  themeColor: "#15803d",
+  themeColor: "#1C1813",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -63,7 +72,7 @@ export default async function RootLayout({
       lang={uiPrefs.lang}
       dir={dir}
       data-urdu-font={uiPrefs.urduFont}
-      className={`${inter.variable} ${notoUrdu.variable} ${uiPrefs.theme === "dark" ? "dark" : ""} h-full antialiased`}
+      className={`${dmSans.variable} ${fraunces.variable} ${notoUrdu.variable} ${uiPrefs.theme === "dark" ? "dark" : ""} h-full antialiased`}
       style={
         {
           "--kkgs-primary": branding.primaryColor,

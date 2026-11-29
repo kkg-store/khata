@@ -3,25 +3,70 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --border: #e2e8f0;
-  --kkgs-primary: #15803d;
-  --kkgs-accent: #0f766e;
+  --cream-50:  #FBF7EE;  /* cards, inputs */
+  --cream-100: #F5EEDF;  /* page background */
+  --cream-200: #EBE1CC;  /* subtle fills, hover */
+  --cream-300: #DCCFB4;  /* borders, dividers */
+  --ink-900:   #1C1813;  /* primary buttons, headings */
+  --ink-700:   #3A332A;  /* body text */
+  --ink-500:   #6E6556;  /* muted text */
+  --olive-700: #3F5B45;  /* receivable / success ("Lena hai") */
+  --olive-100: #E3EAD9;
+  --clay-600:  #A8472D;  /* payable / danger ("Dena hai") */
+  --clay-100:  #F3DDD3;
+  --ochre-600: #A8741A;  /* warning (use with text labels) */
+  --ochre-100: #F4E6C6;
+  --sky-700:   #2F5D7C;  /* info */
+
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --shadow-soft: 0 1px 2px rgba(28,24,19,.06), 0 8px 24px rgba(28,24,19,.06);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 450ms;
+  --dur-page: 600ms;
+
+  /* Global Theme Semantics */
+  --background: var(--cream-100);
+  --foreground: var(--ink-900);
+  --card: var(--cream-50);
+  --card-foreground: var(--ink-900);
+  --muted: var(--cream-200);
+  --muted-foreground: var(--ink-500);
+  --border: var(--cream-300);
+  --kkgs-primary: var(--ink-900);
+  --kkgs-primary-foreground: var(--cream-50);
+  --kkgs-accent: var(--olive-700);
 }
 
 .dark {
-  --background: #090d16;
-  --foreground: #f1f5f9;
-  --card: #111827;
-  --card-foreground: #f8fafc;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --border: #1f2937;
+  --cream-100: #15120E;
+  --cream-50:  #1E1A15;
+  --cream-200: #28231C;
+  --cream-300: #3A3329;
+  --ink-900:   #F3EBDA;
+  --ink-700:   #D9CFBB;
+  --ink-500:   #A39884;
+  --olive-700: #8DB097;
+  --olive-100: #1A261E;
+  --clay-600:  #E08A6E;
+  --clay-100:  #331E17;
+  --ochre-600: #C9963B;
+  --ochre-100: #2E2210;
+  --sky-700:   #689BBF;
+
+  --background: var(--cream-100);
+  --foreground: var(--ink-900);
+  --card: var(--cream-50);
+  --card-foreground: var(--ink-900);
+  --muted: var(--cream-200);
+  --muted-foreground: var(--ink-500);
+  --border: var(--cream-300);
+  --kkgs-primary: var(--ink-900);
+  --kkgs-primary-foreground: #15120E;
+  --kkgs-accent: var(--olive-700);
 }
 
 @theme inline {
@@ -33,26 +78,101 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-primary: var(--kkgs-primary);
+  --color-primary-foreground: var(--kkgs-primary-foreground);
   --color-accent: var(--kkgs-accent);
-  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
-  --font-urdu: var(--font-noto-urdu), "Jameel Noori Nastaleeq", "Noto Naskh Arabic", serif;
+  --color-cream-50: var(--cream-50);
+  --color-cream-100: var(--cream-100);
+  --color-cream-200: var(--cream-200);
+  --color-cream-300: var(--cream-300);
+  --color-ink-900: var(--ink-900);
+  --color-ink-700: var(--ink-700);
+  --color-ink-500: var(--ink-500);
+  --color-olive-700: var(--olive-700);
+  --color-olive-100: var(--olive-100);
+  --color-clay-600: var(--clay-600);
+  --color-clay-100: var(--clay-100);
+  --color-ochre-600: var(--ochre-600);
+  --color-ochre-100: var(--ochre-100);
+  --color-sky-700: var(--sky-700);
+
+  --font-sans: var(--font-dm-sans), var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-urdu: var(--font-noto-urdu), "Noto Naskh Arabic", serif;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  min-height: 100vh;
+  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
 }
 
 html[dir="rtl"] body {
   font-family: var(--font-urdu);
-  line-height: 2.05;
+  line-height: 2.15;
 }
 
-html[dir="rtl"][data-urdu-font="jameel_noori"] body {
-  font-family: "Jameel Noori Nastaleeq", var(--font-noto-urdu), serif;
+/* Subtle paper grain texture */
+.paper-grain {
+  background-image: radial-gradient(rgba(28, 24, 19, 0.035) 1px, transparent 0);
+  background-size: 24px 24px;
 }
 
+.dark .paper-grain {
+  background-image: radial-gradient(rgba(243, 235, 218, 0.035) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Tabular figures for money */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Ledger Signature Components */
+.ledger-card {
+  background-color: var(--cream-50);
+  border: 1px solid var(--cream-300);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.ledger-btn-primary {
+  background-color: var(--ink-900);
+  color: var(--cream-50);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.ledger-btn-primary:hover {
+  opacity: 0.94;
+  transform: translateY(-1px);
+}
+.ledger-btn-primary:active {
+  transform: scale(0.97);
+}
+
+.ledger-btn-secondary {
+  background-color: var(--cream-50);
+  color: var(--ink-900);
+  border: 1.5px solid var(--cream-300);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.ledger-btn-secondary:hover {
+  background-color: var(--cream-200);
+  border-color: var(--ink-700);
+}
+
+/* Money States */
+.money-receivable {
+  color: var(--olive-700);
+  background-color: var(--olive-100);
+}
+
+.money-payable {
+  color: var(--clay-600);
+  background-color: var(--clay-100);
 }
