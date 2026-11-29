@@ -49,13 +49,15 @@ async function deliverEmail(to: string, subject: string, html: string, text: str
 
   if (provider === "smtp" && process.env.SMTP_USER && process.env.SMTP_PASS) {
     const port = Number(process.env.SMTP_PORT ?? 465);
+    const cleanUser = process.env.SMTP_USER.trim();
+    const cleanPass = process.env.SMTP_PASS.replace(/\s+/g, "");
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST ?? "smtp.gmail.com",
       port,
       secure: port === 465,
       auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
+        user: cleanUser,
+        pass: cleanPass,
       },
     });
 
