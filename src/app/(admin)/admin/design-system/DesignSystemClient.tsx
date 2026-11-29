@@ -12,11 +12,19 @@ import {
   Sparkles,
   Eye,
   EyeOff,
+  Receipt,
+  Scan,
+  Sliders,
 } from "lucide-react";
 import {
   fadeUpVariant,
   staggerContainerVariant,
 } from "@/lib/motion/config";
+import { NumberTicker } from "@/components/motion/NumberTicker";
+import { HisabChuktaStamp } from "@/components/motion/HisabChuktaStamp";
+import { ReceiptTearModal } from "@/components/motion/ReceiptTearModal";
+import { BarcodeScannerModal } from "@/components/pos/BarcodeScannerModal";
+import { CashFlowVisualizer } from "@/components/motion/CashFlowVisualizer";
 
 export function DesignSystemClient() {
   const [activeTab, setActiveTab] = useState<"tokens" | "components" | "motion" | "money">("tokens");
@@ -25,6 +33,11 @@ export function DesignSystemClient() {
   const [showPassword, setShowPassword] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [inputError, setInputError] = useState(false);
+
+  // Motion playground state
+  const [interactiveTickerVal, setInteractiveTickerVal] = useState(78500);
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false);
+  const [scannerModalOpen, setScannerModalOpen] = useState(false);
 
   const triggerButtonDemo = () => {
     setBtnLoading(true);
@@ -385,18 +398,139 @@ export function DesignSystemClient() {
           </motion.div>
         )}
 
-        {/* Tab 4: Motion */}
+        {/* Tab 4: Motion & Extensive Animations */}
         {activeTab === "motion" && (
           <motion.div
             variants={staggerContainerVariant}
             initial="hidden"
             animate="visible"
-            className="space-y-6"
+            className="space-y-8"
           >
+            {/* 1. Interactive NumberTicker */}
             <div className="p-6 rounded-2xl border border-[var(--sky-200)] bg-[var(--cream-50)] space-y-4">
-              <h2 className="text-lg font-bold text-[var(--slate-900)]">Spring Transitions & Sonner Toasts</h2>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--sky-200)] pb-3">
+                <div>
+                  <h2 className="text-lg font-bold text-[var(--slate-900)]">
+                    1. Interactive Number Ticker / Rolling Counter
+                  </h2>
+                  <p className="text-xs text-[var(--slate-500)]">
+                    Smooth mechanical rolling digits with spring physics, tabular-nums alignment, and Pakistani rupee formatting.
+                  </p>
+                </div>
+                <div className="text-3xl font-black font-mono text-[var(--blue-600)]">
+                  <NumberTicker value={interactiveTickerVal} prefix="Rs " />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex justify-between text-xs text-[var(--slate-700)] font-medium">
+                  <span className="flex items-center gap-1.5">
+                    <Sliders className="h-3.5 w-3.5" />
+                    <span>Slide to test spring physics interpolation:</span>
+                  </span>
+                  <span className="font-mono font-bold">Rs {interactiveTickerVal.toLocaleString()}</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="250000"
+                  step="2500"
+                  value={interactiveTickerVal}
+                  onChange={(e) => setInteractiveTickerVal(Number(e.target.value))}
+                  className="w-full accent-[var(--blue-600)] cursor-pointer"
+                />
+                <div className="flex gap-2 pt-1">
+                  {[0, 15000, 48500, 120000, 240000].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setInteractiveTickerVal(preset)}
+                      className="min-h-[36px] px-3 rounded-lg border border-[var(--sky-200)] bg-[var(--sky-50)] hover:bg-[var(--sky-100)] text-[11px] font-mono text-[var(--slate-800)] transition"
+                    >
+                      Rs {preset.toLocaleString()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Interactive Rubber Stamp */}
+            <div className="p-6 rounded-2xl border border-[var(--sky-200)] bg-[var(--cream-50)] space-y-4">
+              <div>
+                <h2 className="text-lg font-bold text-[var(--slate-900)]">
+                  2. &quot;Hisab Chukta&quot; Rubber Stamp Slam Animation
+                </h2>
+                <p className="text-xs text-[var(--slate-500)]">
+                  Authentic Pakistani retail stamp effect when settling a customer ledger to zero balance. Features mechanical audio synthesis, expanding shockwave ring, and spring rotation bounce.
+                </p>
+              </div>
+
+              <HisabChuktaStamp
+                partyName="Kamran Retail Store - Ledger #004"
+                amountPkr="Rs 24,650.00"
+                colorScheme="green"
+              />
+            </div>
+
+            {/* 3. Thermal Receipt Perforation & Rollout */}
+            <div className="p-6 rounded-2xl border border-[var(--sky-200)] bg-[var(--cream-50)] space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-[var(--slate-900)]">
+                    3. Perforated Thermal Receipt Rollout
+                  </h2>
+                  <p className="text-xs text-[var(--slate-500)]">
+                    Digital thermal receipt that rolls out from an illuminated printer slot with jagged paper tear simulation.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReceiptModalOpen(true)}
+                  className="ledger-btn-primary min-h-[44px] px-4 text-xs flex items-center gap-2 shadow-sm shrink-0"
+                >
+                  <Receipt className="h-4 w-4" />
+                  <span>Preview Thermal Receipt</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 4. Optical Barcode Scanner Laser Viewfinder */}
+            <div className="p-6 rounded-2xl border border-[var(--sky-200)] bg-[var(--cream-50)] space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-[var(--slate-900)]">
+                    4. Optical Barcode Scanner with Sweeping Laser
+                  </h2>
+                  <p className="text-xs text-[var(--slate-500)]">
+                    Camera viewfinder with sweeping red neon laser beam, targeting brackets, and acoustic scan beep.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setScannerModalOpen(true)}
+                  className="ledger-btn-primary min-h-[44px] px-4 text-xs flex items-center gap-2 shadow-sm shrink-0"
+                >
+                  <Scan className="h-4 w-4" />
+                  <span>Open Laser Scanner</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 5. Daily Cash Drawer Flow Visualizer */}
+            <div className="space-y-2">
+              <h2 className="text-lg font-bold text-[var(--slate-900)] px-1">
+                5. Cash Drawer Flow & Ratio Bar Animation
+              </h2>
+              <CashFlowVisualizer />
+            </div>
+
+            {/* 6. Spring Transitions & Toasts */}
+            <div className="p-6 rounded-2xl border border-[var(--sky-200)] bg-[var(--cream-50)] space-y-4">
+              <h2 className="text-lg font-bold text-[var(--slate-900)]">
+                6. Spring Transitions & Sonner Notifications
+              </h2>
               <p className="text-xs text-[var(--slate-500)] leading-relaxed">
-                Every toast, dialog, and transition leverages the single-source-of-truth spring curve. Zero emojis are permitted in notifications.
+                Every toast, dialog, and transition leverages the single-source-of-truth spring curve (stiffness 380, damping 32). Zero emojis.
               </p>
               <div className="flex flex-wrap gap-3">
                 <button
@@ -419,6 +553,16 @@ export function DesignSystemClient() {
                 </button>
               </div>
             </div>
+
+            {/* Modals for live preview */}
+            <ReceiptTearModal
+              isOpen={receiptModalOpen}
+              onClose={() => setReceiptModalOpen(false)}
+            />
+            <BarcodeScannerModal
+              isOpen={scannerModalOpen}
+              onClose={() => setScannerModalOpen(false)}
+            />
           </motion.div>
         )}
       </div>
