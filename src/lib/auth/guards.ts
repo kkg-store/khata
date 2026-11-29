@@ -50,7 +50,11 @@ export async function requireVerifiedUser() {
     redirect("/verify-otp?mode=signup");
   }
   if (session.user.needsDeviceOtp) {
-    redirect("/verify-otp?mode=device");
+    const { isCurrentDeviceTrusted } = await import("@/lib/auth/device");
+    const trusted = await isCurrentDeviceTrusted(dbUser.id);
+    if (!trusted) {
+      redirect("/verify-otp?mode=device");
+    }
   }
 
   const requires2fa =

@@ -84,9 +84,11 @@ export async function proxy(request: NextRequest) {
 
   const isOtpPage = pathname.startsWith("/verify-otp");
   const is2faPage = pathname.startsWith("/verify-2fa");
+  const hasTrustedDeviceCookie = Boolean(request.cookies.get("kkgs_td")?.value);
+  const requiresDeviceOtp = Boolean(token.needsDeviceOtp && !hasTrustedDeviceCookie);
 
   // Unverified email or untrusted device -> force /verify-otp
-  if (!token.emailVerified || token.needsDeviceOtp) {
+  if (!token.emailVerified || requiresDeviceOtp) {
     if (!isOtpPage) {
       const mode = !token.emailVerified ? "signup" : "device";
       return NextResponse.redirect(new URL(`/verify-otp?mode=${mode}`, request.url));

@@ -245,6 +245,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             ? dbSession.twoFactorVerifiedAt.toISOString()
             : null;
           token.needs2fa = Boolean(totpEnabled && !dbSession.twoFactorVerifiedAt);
+        } else if (token.needsDeviceOtp) {
+          try {
+            const { isCurrentDeviceTrusted } = await import("@/lib/auth/device");
+            const trusted = await isCurrentDeviceTrusted(dbUser.id);
+            if (trusted) {
+              token.needsDeviceOtp = false;
+            }
+          } catch {
+            // Cookies might not be readable in non-request contexts
+          }
         }
 
         // Touch session activity (throttled to >5m)

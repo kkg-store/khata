@@ -246,13 +246,12 @@ export async function verifyOtpAction(raw: unknown): Promise<ActionResult<{ redi
     });
   }
 
-  if (parsed.data.rememberDevice) {
-    await issueTrustedDeviceCookie({
-      userId: ctx.dbUser.id,
-      userAgent,
-      ipAddress,
-    });
-  }
+  // Always issue trusted device cookie on successful OTP verification
+  await issueTrustedDeviceCookie({
+    userId: ctx.dbUser.id,
+    userAgent,
+    ipAddress,
+  });
 
   const needs2fa =
     (ctx.dbUser.role === "OWNER" || ctx.dbUser.role === "SUPER_ADMIN") &&

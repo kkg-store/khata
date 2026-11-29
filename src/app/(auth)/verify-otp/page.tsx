@@ -12,6 +12,23 @@ export default async function VerifyOtpPage({
   const ctx = await getAuthenticatedSessionOrNull();
   if (!ctx) redirect("/login");
 
+  if (ctx.dbUser.emailVerified) {
+    const { isCurrentDeviceTrusted } = await import("@/lib/auth/device");
+    const trusted = await isCurrentDeviceTrusted(ctx.dbUser.id);
+    if (trusted) {
+      const role = ctx.dbUser.role;
+      const dest =
+        role === "CUSTOMER"
+          ? "/customer"
+          : role === "DELIVERY"
+            ? "/delivery"
+            : role === "SUPER_ADMIN"
+              ? "/admin"
+              : "/";
+      redirect(dest);
+    }
+  }
+
   const [prefs, resolvedParams] = await Promise.all([
     getServerUiPrefs(),
     searchParams,
