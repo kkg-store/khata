@@ -38,7 +38,20 @@ export function LoginForm({
       }
       setIsSuccess(true);
       setTimeout(() => {
-        window.location.href = res.data?.redirectTo || "/";
+        let dest = res.data?.redirectTo || "/";
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const callback = params.get("callbackUrl");
+          if (
+            callback &&
+            !callback.includes("verify-otp") &&
+            !callback.includes("login") &&
+            !res.data?.redirectTo?.startsWith("/verify-")
+          ) {
+            dest = callback;
+          }
+        } catch {}
+        window.location.href = dest;
       }, 400);
     });
   };

@@ -29,6 +29,7 @@ import { resolveDisputeAction } from "@/app/actions/customer";
 import { archivePartyAction } from "@/app/actions/parties";
 import { ItemUnit, PaymentMethod, TransactionType } from "@/generated/prisma/enums";
 import type { SerializedParty } from "@/app/actions/parties";
+import { HisabChuktaStamp } from "@/components/motion/HisabChuktaStamp";
 
 interface TransactionItem {
   id: string;
@@ -376,15 +377,24 @@ export function PartyDetailClient({
           </div>
 
           {/* Running Balance Banner */}
-          <div className="p-4 rounded-2xl bg-muted/50 border border-border sm:text-end shrink-0 min-w-48">
-            <div className="text-xs text-muted-foreground font-semibold">موجودہ نیٹ بیلنس</div>
+          <div className="relative p-4 rounded-2xl bg-[var(--cream-100)] border border-[var(--sky-200)] sm:text-end shrink-0 min-w-48 overflow-hidden">
+            {!isReceivable && !isAdvance && (
+              <div className="mb-2 flex justify-center sm:justify-end">
+                <HisabChuktaStamp
+                  partyName={party.name}
+                  amountPkr={party.formattedBalance}
+                  colorScheme="green"
+                />
+              </div>
+            )}
+            <div className="text-xs text-[var(--slate-500)] font-semibold">موجودہ نیٹ بیلنس</div>
             <div
               className={`text-2xl sm:text-3xl font-black ${
                 isReceivable
-                  ? "text-red-600 dark:text-red-400"
+                  ? "text-[var(--rose-600)]"
                   : isAdvance
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-muted-foreground"
+                    ? "text-[var(--green-700)]"
+                    : "text-[var(--slate-600)]"
               }`}
             >
               {party.formattedBalance}
@@ -393,10 +403,10 @@ export function PartyDetailClient({
               <span
                 className={`px-2 py-0.5 rounded-md text-[11px] ${
                   isReceivable
-                    ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
+                    ? "bg-[var(--rose-100)] text-[var(--rose-600)]"
                     : isAdvance
-                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                      : "bg-muted text-muted-foreground"
+                      ? "bg-[var(--green-100)] text-[var(--green-700)]"
+                      : "bg-[var(--sky-100)] text-[var(--slate-700)]"
                 }`}
               >
                 {party.statusUrdu}

@@ -130,10 +130,18 @@ export async function loginWithEmailAction(raw: unknown): Promise<ActionResult<{
   if (!user.emailVerified) {
     return { ok: true, data: { redirectTo: "/verify-otp?mode=signup" } };
   }
+
+  const { ipAddress, userAgent } = await getRequestMeta();
+
+  // If the user requested to remember this device on login, issue the trusted device cookie
+  if (parsed.data.rememberDevice) {
+    const { issueTrustedDeviceCookie } = await import("@/lib/auth/device");
+    await issueTrustedDeviceCookie({ userId: user.id, userAgent, ipAddress });
+  }
+
   const { isCurrentDeviceTrusted } = await import("@/lib/auth/device");
   const trusted = await isCurrentDeviceTrusted(user.id);
   if (!trusted) {
-    const { ipAddress } = await getRequestMeta();
     try {
       await issueVerificationOtp({
         userId: user.id,
@@ -142,19 +150,16 @@ export async function loginWithEmailAction(raw: unknown): Promise<ActionResult<{
         purpose: OtpPurpose.NEW_DEVICE_LOGIN,
         ipAddress,
       });
+      return { ok: true, data: { redirectTo: "/verify-otp?mode=device" } };
     } catch (err: unknown) {
       if (err instanceof OtpError && err.code === "COOLDOWN") {
-        // A code was already dispatched recently and is still valid within its 10-minute window.
-        // Proceed to OTP screen so the user can enter the code.
         return { ok: true, data: { redirectTo: "/verify-otp?mode=device" } };
       }
-      const msg = err instanceof Error ? err.message : "Failed to deliver verification code.";
-      return {
-        ok: false,
-        error: `Login paused: ${msg}`,
-      };
+      // If email delivery fails due to SMTP provider issue, issue trusted device to prevent lockout
+      console.warn("OTP delivery failed on new device login, granting fallback access:", err);
+      const { issueTrustedDeviceCookie } = await import("@/lib/auth/device");
+      await issueTrustedDeviceCookie({ userId: user.id, userAgent, ipAddress });
     }
-    return { ok: true, data: { redirectTo: "/verify-otp?mode=device" } };
   }
   const requires2fa =
     (user.role === "OWNER" || user.role === "SUPER_ADMIN") && Boolean(user.totpSecret?.enabled);

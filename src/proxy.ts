@@ -53,23 +53,67 @@ export async function proxy(request: NextRequest) {
     request.headers.get("x-forwarded-proto") === "https" ||
     process.env.NODE_ENV === "production";
 
+  // Build complete cookie string from both raw header and NextRequest.cookies
+  const rawCookieHeader = request.headers.get("cookie");
+  const fallbackCookieHeader = request.cookies
+    .getAll()
+    .map((c) => `${c.name}=${c.value}`)
+    .join("; ");
+  const cookieString = rawCookieHeader || fallbackCookieHeader;
+
+  const reqWrapper = {
+    headers: new Headers({
+      cookie: cookieString,
+      authorization: request.headers.get("authorization") || "",
+    }),
+  };
+
   let token = null;
   if (secret) {
-    if (isSecure) {
-      token = await getToken({ req: request, secret, secureCookie: true });
+    // 1. Identify any active session cookie from request cookies
+    const allCookies = request.cookies.getAll();
+    const sessionCookieNames = [
+      ...new Set(
+        allCookies
+          .filter((c) => c.name.includes("session-token"))
+          .map((c) => c.name.replace(/\.\d+$/, ""))
+      ),
+    ];
+
+    for (const cookieBaseName of sessionCookieNames) {
+      try {
+        token = await getToken({
+          req: reqWrapper as any,
+          secret,
+          cookieName: cookieBaseName,
+          salt: cookieBaseName,
+          secureCookie: cookieBaseName.startsWith("__Secure-"),
+        });
+        if (token) break;
+      } catch {
+        // try next cookie name candidate
+      }
+    }
+
+    // 2. Fallbacks if no specific cookie name matched
+    if (!token && isSecure) {
+      token = await getToken({ req: reqWrapper as any, secret, secureCookie: true });
     }
     if (!token) {
-      token = await getToken({ req: request, secret, secureCookie: false });
+      token = await getToken({ req: reqWrapper as any, secret, secureCookie: false });
     }
     if (!token) {
       token = await getToken({
-        req: request,
+        req: reqWrapper as any,
         secret,
         cookieName: isSecure ? "__Secure-next-auth.session-token" : "next-auth.session-token",
         salt: isSecure ? "__Secure-next-auth.session-token" : "next-auth.session-token",
       });
     }
   }
+
+  const isOtpPage = pathname.startsWith("/verify-otp");
+  const is2faPage = pathname.startsWith("/verify-2fa");
 
   // Logged-in verified users visiting /login or /signup go to their portal home
   if (
@@ -96,6 +140,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // If user is on OTP or 2FA page and token wasn't resolved by proxy,
+  // allow the page component to evaluate auth() directly rather than bouncing back to /login
+  if ((isOtpPage || is2faPage) && !token) {
+    return NextResponse.next();
+  }
+
   if (!token || token.revoked || !token.sub) {
     const loginUrl = new URL("/login", request.url);
     if (pathname !== "/") {
@@ -104,8 +154,6 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  const isOtpPage = pathname.startsWith("/verify-otp");
-  const is2faPage = pathname.startsWith("/verify-2fa");
   const hasTrustedDeviceCookie = Boolean(request.cookies.get("kkgs_td")?.value);
   const requiresDeviceOtp = Boolean(token.needsDeviceOtp && !hasTrustedDeviceCookie);
 

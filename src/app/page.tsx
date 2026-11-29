@@ -3,18 +3,19 @@ import { getActiveShopBranding } from "@/lib/auth/branding";
 import { getServerUiPrefs } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { AppShell } from "@/components/layout/AppShell";
-import { getPartiesAction } from "@/app/actions/parties";
-import { getTransactionsAction } from "@/app/actions/ledger";
-import { DashboardClient } from "@/components/dashboard/DashboardClient";
+import { getCurrentShopForUser } from "@/lib/ledger/context";
+import { getDashboardData } from "@/lib/ledger/dashboard-selector";
+import { HomeDashboardClient } from "@/components/dashboard/HomeDashboardClient";
 
 export default async function ShopHomePage() {
   const ctx = await requireRole(["OWNER", "MANAGER", "STAFF", "ACCOUNTANT"]);
-  const [branding, prefs, partiesData, txData] = await Promise.all([
+  const [branding, prefs, shop] = await Promise.all([
     getActiveShopBranding(),
     getServerUiPrefs(),
-    getPartiesAction(),
-    getTransactionsAction({ limit: 6 }),
+    getCurrentShopForUser(ctx.user.id),
   ]);
+
+  const dashboardData = await getDashboardData(shop.id, ctx.user.name || "Merchant");
   const dict = getDictionary(prefs.lang);
 
   return (
@@ -27,11 +28,7 @@ export default async function ShopHomePage() {
       user={{ name: ctx.user.name, email: ctx.user.email, role: ctx.user.role }}
       activePath="/"
     >
-      <DashboardClient
-        branding={branding}
-        partiesData={partiesData}
-        txData={txData}
-      />
+      <HomeDashboardClient data={dashboardData} />
     </AppShell>
   );
 }

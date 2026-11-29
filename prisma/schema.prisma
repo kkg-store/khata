@@ -328,6 +328,9 @@ model Shop {
   staffSalaries         StaffSalaryPayment[]
   staffAdvances         StaffAdvance[]
   purchaseBills         PurchaseBill[]
+  receipts              Receipt[]
+  receiptSettings       ReceiptSettings?
+  receiptSequences      ReceiptSequence[]
 
   @@index([ownerId])
   @@index([createdAt])
@@ -716,6 +719,8 @@ model Party {
   reminderJobs         ReminderJob[]
   orders               Order[]
   purchaseBills        PurchaseBill[]
+  partyEmails          PartyEmail[]
+  receipts             Receipt[]
 
   @@unique([shopId, khataNumber])
   @@index([shopId, type, isArchived])
@@ -775,6 +780,7 @@ model Transaction {
   createdBy     User           @relation("TransactionCreator", fields: [createdById], references: [id], onDelete: Cascade)
   deletedBy     User?          @relation("TransactionDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
   walletAccount WalletAccount? @relation(fields: [walletAccountId], references: [id], onDelete: SetNull)
+  receipts      Receipt[]
 
   @@index([shopId, partyId, transactionDate])
   @@index([shopId, transactionDate])
@@ -1225,6 +1231,7 @@ model Order {
   party      Party?      @relation(fields: [partyId], references: [id], onDelete: SetNull)
   assignedTo User?       @relation("AssignedDeliveries", fields: [assignedToUserId], references: [id], onDelete: SetNull)
   items      OrderItem[]
+  receipts   Receipt[]
 
   @@unique([shopId, orderNumber])
   @@index([shopId, status])
@@ -1367,6 +1374,175 @@ model PurchaseBillItem {
   @@index([purchaseBillId])
   @@index([productId])
 }
+
+enum ReceiptType {
+  PAYMENT_RECEIVED
+  POS_SALE
+  UDHAAR_ENTRY
+  INSTALLMENT_PAYMENT
+  ADVANCE_DEPOSIT
+  ORDER_DELIVERED
+  CREDIT_NOTE
+  WRITE_OFF
+}
+
+enum ReceiptStatus {
+  ISSUED
+  SUPERSEDED
+  CANCELLED
+}
+
+enum ReceiptDeliveryStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  BOUNCED
+  COMPLAINED
+  FAILED
+}
+
+model Receipt {
+  id                 String        @id @default(cuid())
+  shopId             String
+  number             String
+  type               ReceiptType   @default(PAYMENT_RECEIVED)
+  partyId            String?
+  transactionId      String?
+  orderId            String?
+  amountPaisa        BigInt
+  balanceBeforePaisa BigInt?
+  balanceAfterPaisa  BigInt?
+  issuedAt           DateTime      @default(now())
+  issuedById         String?
+  status             ReceiptStatus @default(ISSUED)
+  supersedesId       String?
+  contentHash        String
+  publicTokenHash    String        @unique
+  expiresAt          DateTime
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  shop        Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  party       Party?            @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  transaction Transaction?      @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  order       Order?            @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  lines       ReceiptLine[]
+  deliveries  ReceiptDelivery[]
+  accessLogs  ReceiptAccessLog[]
+
+  @@unique([shopId, number])
+  @@index([shopId, issuedAt])
+  @@index([partyId])
+  @@index([transactionId])
+  @@index([publicTokenHash])
+}
+
+model ReceiptLine {
+  id          String  @id @default(cuid())
+  receiptId   String
+  description String
+  quantity    Int     @default(1)
+  unit        String  @default("qty")
+  ratePaisa   BigInt
+  amountPaisa BigInt
+
+  receipt Receipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+
+  @@index([receiptId])
+}
+
+model ReceiptDelivery {
+  id                String                @id @default(cuid())
+  receiptId         String
+  channel           String                @default("EMAIL")
+  toAddressMasked   String
+  status            ReceiptDeliveryStatus @default(QUEUED)
+  providerMessageId String?
+  error             String?
+  attempts          Int                   @default(0)
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  bouncedAt         DateTime?
+  createdAt         DateTime              @default(now())
+
+  receipt Receipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+
+  @@index([receiptId])
+  @@index([status])
+}
+
+model PartyEmail {
+  id            String    @id @default(cuid())
+  partyId       String
+  email         String
+  verifiedAt    DateTime?
+  consentAt     DateTime  @default(now())
+  consentSource String    @default("OWNER_ENTRY")
+  optedOutAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  party Party @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  @@index([partyId])
+  @@index([email])
+}
+
+model EmailSuppression {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  reason    String
+  createdAt DateTime @default(now())
+}
+
+model ReceiptSettings {
+  id                  String   @id @default(cuid())
+  shopId              String   @unique
+  autoSendPayment     Boolean  @default(true)
+  autoSendPos         Boolean  @default(true)
+  autoSendCreditNote  Boolean  @default(true)
+  autoSendInstallment Boolean  @default(true)
+  includeBalance      Boolean  @default(true)
+  defaultLang         String   @default("UR")
+  footerNote          String?
+  returnPolicy        String?
+  logoUrl             String?
+  signatureLine       String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+}
+
+model ReceiptTemplateVersion {
+  id          String   @id @default(cuid())
+  version     Int
+  htmlContent String
+  createdAt   DateTime @default(now())
+}
+
+model ReceiptAccessLog {
+  id         String   @id @default(cuid())
+  receiptId  String
+  ipAddress  String
+  userAgent  String
+  accessedAt DateTime @default(now())
+
+  receipt Receipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+
+  @@index([receiptId])
+}
+
+model ReceiptSequence {
+  id            String @id @default(cuid())
+  shopId        String
+  currentNumber Int    @default(0)
+  year          Int
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, year])
+}
+
 
 
 
