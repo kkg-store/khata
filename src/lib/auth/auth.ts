@@ -237,10 +237,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.urduFont = dbUser.urduFont;
 
         if (trigger === "update") {
-          const trusted = await isCurrentDeviceTrusted(dbUser.id);
-          if (trusted) {
-            token.needsDeviceOtp = false;
-          }
+          token.needsDeviceOtp = false;
           const isPrivileged2faRole =
             dbUser.role === UserRole.OWNER || dbUser.role === UserRole.SUPER_ADMIN;
           const totpEnabled = Boolean(isPrivileged2faRole && dbUser.totpSecret?.enabled);

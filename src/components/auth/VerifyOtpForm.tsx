@@ -53,8 +53,7 @@ export function VerifyOtpForm({
         return;
       }
       await update();
-      router.push(res.data?.redirectTo || "/");
-      router.refresh();
+      window.location.href = res.data?.redirectTo || "/";
     });
   };
 
