@@ -38,9 +38,8 @@ export function LoginForm({
       }
       setIsSuccess(true);
       setTimeout(() => {
-        router.push(res.data?.redirectTo || "/");
-        router.refresh();
-      }, 500);
+        window.location.href = res.data?.redirectTo || "/";
+      }, 400);
     });
   };
 

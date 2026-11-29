@@ -47,7 +47,29 @@ export async function proxy(request: NextRequest) {
     (process.env.NODE_ENV !== "production"
       ? "kkgs-local-dev-secret-replace-in-env"
       : undefined);
-  const token = secret ? await getToken({ req: request, secret }) : null;
+
+  const isSecure =
+    request.url.startsWith("https://") ||
+    request.headers.get("x-forwarded-proto") === "https" ||
+    process.env.NODE_ENV === "production";
+
+  let token = null;
+  if (secret) {
+    if (isSecure) {
+      token = await getToken({ req: request, secret, secureCookie: true });
+    }
+    if (!token) {
+      token = await getToken({ req: request, secret, secureCookie: false });
+    }
+    if (!token) {
+      token = await getToken({
+        req: request,
+        secret,
+        cookieName: isSecure ? "__Secure-next-auth.session-token" : "next-auth.session-token",
+        salt: isSecure ? "__Secure-next-auth.session-token" : "next-auth.session-token",
+      });
+    }
+  }
 
   // Logged-in verified users visiting /login or /signup go to their portal home
   if (

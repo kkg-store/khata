@@ -67,9 +67,8 @@ export function SignupForm({
       }
 
       setTimeout(() => {
-        router.push("/verify-otp?mode=signup");
-        router.refresh();
-      }, 800);
+        window.location.href = "/verify-otp?mode=signup";
+      }, 600);
     });
   };
 
