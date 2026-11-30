@@ -3,9 +3,15 @@ import { getToken } from "next-auth/jwt";
 
 const PUBLIC_PATHS = [
   "/login",
+  "/sign-in",
   "/signup",
+  "/sign-up",
+  "/verify-otp",
+  "/verify",
   "/forgot-password",
+  "/forgot",
   "/reset-password",
+  "/reset",
   "/privacy",
   "/terms",
   "/offline",
@@ -41,6 +47,27 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Prevent recursive redirect loop on login pages if callbackUrl points to auth/verify pages
+  if (pathname === "/login" || pathname === "/sign-in") {
+    const callback = request.nextUrl.searchParams.get("callbackUrl");
+    if (
+      callback &&
+      (callback.includes("verify-otp") ||
+        callback.includes("verify-2fa") ||
+        callback.includes("verify") ||
+        callback.includes("login") ||
+        callback.includes("sign-in"))
+    ) {
+      const cleanUrl = new URL(pathname, request.url);
+      request.nextUrl.searchParams.forEach((val, key) => {
+        if (key !== "callbackUrl") {
+          cleanUrl.searchParams.set(key, val);
+        }
+      });
+      return NextResponse.redirect(cleanUrl);
+    }
+  }
+
   const secret =
     process.env.AUTH_SECRET ||
     process.env.NEXTAUTH_SECRET ||
@@ -68,6 +95,8 @@ export async function proxy(request: NextRequest) {
     }),
   };
 
+  type GetTokenReq = Parameters<typeof getToken>[0]["req"];
+
   let token = null;
   if (secret) {
     // 1. Identify any active session cookie from request cookies
@@ -83,7 +112,7 @@ export async function proxy(request: NextRequest) {
     for (const cookieBaseName of sessionCookieNames) {
       try {
         token = await getToken({
-          req: reqWrapper as any,
+          req: reqWrapper as unknown as GetTokenReq,
           secret,
           cookieName: cookieBaseName,
           salt: cookieBaseName,
@@ -97,14 +126,14 @@ export async function proxy(request: NextRequest) {
 
     // 2. Fallbacks if no specific cookie name matched
     if (!token && isSecure) {
-      token = await getToken({ req: reqWrapper as any, secret, secureCookie: true });
+      token = await getToken({ req: reqWrapper as unknown as GetTokenReq, secret, secureCookie: true });
     }
     if (!token) {
-      token = await getToken({ req: reqWrapper as any, secret, secureCookie: false });
+      token = await getToken({ req: reqWrapper as unknown as GetTokenReq, secret, secureCookie: false });
     }
     if (!token) {
       token = await getToken({
-        req: reqWrapper as any,
+        req: reqWrapper as unknown as GetTokenReq,
         secret,
         cookieName: isSecure ? "__Secure-next-auth.session-token" : "next-auth.session-token",
         salt: isSecure ? "__Secure-next-auth.session-token" : "next-auth.session-token",
@@ -112,7 +141,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const isOtpPage = pathname.startsWith("/verify-otp");
+  const isOtpPage = pathname.startsWith("/verify-otp") || pathname.startsWith("/verify");
   const is2faPage = pathname.startsWith("/verify-2fa");
 
   // Logged-in verified users visiting /login or /signup go to their portal home
@@ -122,7 +151,10 @@ export async function proxy(request: NextRequest) {
     token.emailVerified &&
     !token.needsDeviceOtp &&
     !token.needs2fa &&
-    (pathname === "/login" || pathname === "/signup")
+    (pathname === "/login" ||
+      pathname === "/signup" ||
+      pathname === "/sign-in" ||
+      pathname === "/sign-up")
   ) {
     const role = String(token.role ?? "OWNER");
     const dest =
@@ -146,9 +178,19 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Unauthenticated requests redirect to /login without callbackUrl if the destination is OTP or 2FA
   if (!token || token.revoked || !token.sub) {
     const loginUrl = new URL("/login", request.url);
-    if (pathname !== "/") {
+    if (
+      pathname !== "/" &&
+      !pathname.startsWith("/login") &&
+      !pathname.startsWith("/sign-in") &&
+      !pathname.startsWith("/signup") &&
+      !pathname.startsWith("/sign-up") &&
+      !pathname.startsWith("/verify-otp") &&
+      !pathname.startsWith("/verify-2fa") &&
+      !pathname.startsWith("/verify")
+    ) {
       loginUrl.searchParams.set("callbackUrl", pathname);
     }
     return NextResponse.redirect(loginUrl);
@@ -204,7 +246,8 @@ export async function proxy(request: NextRequest) {
     const allowed =
       pathname.startsWith("/customer") ||
       pathname.startsWith("/api/customer") ||
-      pathname.startsWith("/settings/security");
+      pathname.startsWith("/settings/security") ||
+      pathname.startsWith("/link");
     if (!allowed) {
       if (pathname.startsWith("/api/")) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });

@@ -23,36 +23,44 @@ export interface ReceiptLineItem {
   amountFormatted: string;
 }
 
+export type EmailLanguageLayout = "EN" | "UR" | "BILINGUAL";
+
 export interface ReceiptEmailProps {
-  shopName: string;
-  shopFullName: string;
+  shopName?: string;
+  shopFullName?: string;
   shopPhone?: string | null;
   shopAddress?: string | null;
-  receiptNumber: string;
-  receiptDateFormatted: string;
-  receiptTypeTitle: string;
-  customerName: string;
+  receiptNumber?: string;
+  receiptDateFormatted?: string;
+  receiptTypeTitle?: string;
+  receiptTypeUrduTitle?: string;
+  customerName?: string;
+  customerUrduName?: string | null;
   customerPhone?: string | null;
-  customerKhataNumber: string;
-  lines: ReceiptLineItem[];
-  amountFormatted: string;
+  customerKhataNumber?: string;
+  lines?: ReceiptLineItem[];
+  amountFormatted?: string;
+  amountInWords?: string | null;
   balanceBeforeFormatted?: string | null;
   balanceAfterFormatted?: string | null;
-  publicReceiptUrl: string;
-  verifyCode: string;
+  publicReceiptUrl?: string;
+  verifyCode?: string;
   qrCodeDataUrl?: string;
   footerNote?: string | null;
+  layout?: EmailLanguageLayout;
 }
 
 export function ReceiptEmail({
   shopName = "KKGS",
   shopFullName = "Kamran Karyana General Store",
   shopPhone = "+92-300-0000000",
-  shopAddress = "Main Bazar, Pakistan",
-  receiptNumber = "KKGS-R-2026-000123",
-  receiptDateFormatted = "29 Nov 2026, 04:30 PM",
+  shopAddress = "Main Bazaar, Pakistan",
+  receiptNumber = "KKGS-2026-000142",
+  receiptDateFormatted = "30 Nov 2026, 10:15 AM",
   receiptTypeTitle = "Payment Receipt",
+  receiptTypeUrduTitle = "ادائیگی کی رسید",
   customerName = "Muhammad Ali",
+  customerUrduName = "محمد علی",
   customerPhone = "0300-1234567",
   customerKhataNumber = "K-0104",
   lines = [
@@ -65,17 +73,24 @@ export function ReceiptEmail({
     },
   ],
   amountFormatted = "Rs 5,000.00",
+  amountInWords = "پانچ ہزار روپے",
   balanceBeforeFormatted = "Rs 14,850.00",
   balanceAfterFormatted = "Rs 9,850.00",
   publicReceiptUrl = "https://khata.kkgs.pk/r/example-token",
   verifyCode = "KKGS-VER-A1B2C3D4",
   qrCodeDataUrl,
-  footerNote = "Thank you for settling your ledger balance promptly.",
+  footerNote = "خریداری کا شکریہ! برائے مہربانی اپنا کھاتہ چیک رکھیں۔",
+  layout = "BILINGUAL",
 }: ReceiptEmailProps) {
-  const previewText = `${receiptTypeTitle} #${receiptNumber} - ${amountFormatted} at ${shopName}`;
+  const isUrduOnly = layout === "UR";
+  const isBilingual = layout === "BILINGUAL";
+
+  const previewText = isUrduOnly
+    ? `${receiptTypeUrduTitle} #${receiptNumber} - ${amountFormatted} (${shopName})`
+    : `${receiptTypeTitle} #${receiptNumber} - ${amountFormatted} at ${shopName}`;
 
   return (
-    <Html>
+    <Html dir={isUrduOnly ? "rtl" : "ltr"} lang={isUrduOnly ? "ur" : "en"}>
       <Head />
       <Preview>{previewText}</Preview>
       <Body style={mainStyle}>
@@ -84,7 +99,13 @@ export function ReceiptEmail({
           <Section style={headerSection}>
             <Row>
               <Column>
-                <Text style={brandBadge}>DIGITAL PAPER LEDGER</Text>
+                <Text style={brandBadge}>
+                  {isUrduOnly
+                    ? "ڈیجیٹل کھاتہ اور رسید"
+                    : isBilingual
+                      ? "DIGITAL KHATA • ڈیجیٹل کھاتہ"
+                      : "DIGITAL PAPER LEDGER"}
+                </Text>
                 <Heading style={brandTitle}>{shopFullName}</Heading>
                 <Text style={brandSubtitle}>
                   {shopAddress} {shopPhone ? `• ${shopPhone}` : ""}
@@ -93,15 +114,30 @@ export function ReceiptEmail({
             </Row>
           </Section>
 
+          {/* Receipt Type Banner */}
+          <Section style={typeBannerStyle}>
+            <Text style={typeBannerText}>
+              {isUrduOnly
+                ? receiptTypeUrduTitle
+                : isBilingual
+                  ? `${receiptTypeTitle} / ${receiptTypeUrduTitle}`
+                  : receiptTypeTitle}
+            </Text>
+          </Section>
+
           {/* Receipt Meta Strip */}
           <Section style={metaSection}>
             <Row>
               <Column style={{ width: "50%" }}>
-                <Text style={metaLabel}>RECEIPT NUMBER</Text>
+                <Text style={metaLabel}>
+                  {isUrduOnly ? "رسید نمبر" : isBilingual ? "RECEIPT NUMBER / رسید نمبر" : "RECEIPT NUMBER"}
+                </Text>
                 <Text style={metaValueMono}>{receiptNumber}</Text>
               </Column>
-              <Column style={{ width: "50%", textAlign: "right" }}>
-                <Text style={metaLabel}>DATE & TIME</Text>
+              <Column style={{ width: "50%", textAlign: isUrduOnly ? "left" : "right" }}>
+                <Text style={metaLabel}>
+                  {isUrduOnly ? "تاریخ اور وقت" : isBilingual ? "DATE & TIME / تاریخ" : "DATE & TIME"}
+                </Text>
                 <Text style={metaValue}>{receiptDateFormatted}</Text>
               </Column>
             </Row>
@@ -111,8 +147,12 @@ export function ReceiptEmail({
 
           {/* Customer Details */}
           <Section style={customerSection}>
-            <Text style={metaLabel}>BILLED TO</Text>
-            <Text style={customerNameStyle}>{customerName}</Text>
+            <Text style={metaLabel}>
+              {isUrduOnly ? "گاہک کا نام" : isBilingual ? "CUSTOMER / خریدار" : "BILLED TO"}
+            </Text>
+            <Text style={customerNameStyle}>
+              {customerUrduName && (isUrduOnly || isBilingual) ? `${customerName} (${customerUrduName})` : customerName}
+            </Text>
             <Text style={customerMetaStyle}>
               Khata #{customerKhataNumber} {customerPhone ? `• ${customerPhone}` : ""}
             </Text>
@@ -122,13 +162,19 @@ export function ReceiptEmail({
           <Section style={itemsSection}>
             <Row style={tableHeaderRow}>
               <Column style={{ width: "55%" }}>
-                <Text style={tableHeaderLabel}>ITEM / DETAIL</Text>
+                <Text style={tableHeaderLabel}>
+                  {isUrduOnly ? "تفصیل اشیاء" : isBilingual ? "ITEM / تفصیل" : "ITEM / DETAIL"}
+                </Text>
               </Column>
               <Column style={{ width: "20%", textAlign: "right" }}>
-                <Text style={tableHeaderLabel}>QTY</Text>
+                <Text style={tableHeaderLabel}>
+                  {isUrduOnly ? "تعداد" : isBilingual ? "QTY / تعداد" : "QTY"}
+                </Text>
               </Column>
               <Column style={{ width: "25%", textAlign: "right" }}>
-                <Text style={tableHeaderLabel}>AMOUNT</Text>
+                <Text style={tableHeaderLabel}>
+                  {isUrduOnly ? "رقم" : isBilingual ? "AMOUNT / رقم" : "AMOUNT"}
+                </Text>
               </Column>
             </Row>
 
@@ -155,17 +201,37 @@ export function ReceiptEmail({
           <Section style={summarySection}>
             <Row style={{ marginBottom: "6px" }}>
               <Column style={{ width: "60%" }}>
-                <Text style={summaryLabel}>Transaction Total:</Text>
+                <Text style={summaryLabel}>
+                  {isUrduOnly
+                    ? "کل رقم:"
+                    : isBilingual
+                      ? "Total Amount / کل رقم:"
+                      : "Transaction Total:"}
+                </Text>
               </Column>
               <Column style={{ width: "40%", textAlign: "right" }}>
                 <Text style={summaryValueBold}>{amountFormatted}</Text>
               </Column>
             </Row>
 
+            {amountInWords && (
+              <Row style={{ marginBottom: "8px" }}>
+                <Column>
+                  <Text style={urduWordsText}>{amountInWords}</Text>
+                </Column>
+              </Row>
+            )}
+
             {balanceBeforeFormatted && (
               <Row style={{ marginBottom: "6px" }}>
                 <Column style={{ width: "60%" }}>
-                  <Text style={summaryLabel}>Previous Balance (Pehla Udhaar):</Text>
+                  <Text style={summaryLabel}>
+                    {isUrduOnly
+                      ? "پہلا بقایا:"
+                      : isBilingual
+                        ? "Previous Balance / پہلا بقایا:"
+                        : "Previous Balance:"}
+                  </Text>
                 </Column>
                 <Column style={{ width: "40%", textAlign: "right" }}>
                   <Text style={summaryValue}>{balanceBeforeFormatted}</Text>
@@ -176,7 +242,13 @@ export function ReceiptEmail({
             {balanceAfterFormatted && (
               <Row style={netBalanceRow}>
                 <Column style={{ width: "60%" }}>
-                  <Text style={netBalanceLabel}>Net Remaining Balance (Baqaya):</Text>
+                  <Text style={netBalanceLabel}>
+                    {isUrduOnly
+                      ? "بقایا ادھار:"
+                      : isBilingual
+                        ? "Remaining Udhaar / بقایا ادھار:"
+                        : "Net Remaining Balance:"}
+                  </Text>
                 </Column>
                 <Column style={{ width: "40%", textAlign: "right" }}>
                   <Text style={netBalanceValue}>{balanceAfterFormatted}</Text>
@@ -189,10 +261,16 @@ export function ReceiptEmail({
           <Section style={actionSection}>
             <Row>
               <Column style={{ verticalAlign: "middle" }}>
-                <Text style={securityBadge}>TAMPER-EVIDENT CRYPTOGRAPHIC RECEIPT</Text>
-                <Text style={verifyCodeStyle}>Verification Code: {verifyCode}</Text>
+                <Text style={securityBadge}>
+                  {isUrduOnly
+                    ? "محفوظ ڈیجیٹل تصدیق شدہ رسید"
+                    : "TAMPER-EVIDENT CRYPTOGRAPHIC RECEIPT"}
+                </Text>
+                <Text style={verifyCodeStyle}>
+                  {isUrduOnly ? "تصدیقی کوڈ:" : "Verification Code:"} {verifyCode}
+                </Text>
                 <Link href={publicReceiptUrl} style={buttonStyle}>
-                  View Full Receipt Online
+                  {isUrduOnly ? "آن لائن رسید دیکھیں" : "View Full Receipt Online"}
                 </Link>
               </Column>
               {qrCodeDataUrl && (
@@ -211,12 +289,10 @@ export function ReceiptEmail({
 
           {/* Footer Note */}
           <Section style={footerSection}>
-            <Text style={footerTextStyle}>
-              {footerNote}
-            </Text>
+            {footerNote && <Text style={footerTextStyle}>{footerNote}</Text>}
             <Text style={footerFinePrint}>
-              This is an authentic computer-generated digital receipt issued by {shopFullName}.
-              Zero floating-point calculation errors. Every transaction mathematically verified.
+              {shopFullName} • KKGS Khata Digital Ledger.
+              {" "}Zero floating-point calculation errors. No tracking pixels.
             </Text>
           </Section>
         </Container>
@@ -225,9 +301,9 @@ export function ReceiptEmail({
   );
 }
 
-// Plain text alternative
+// Plain text alternative for accessibility and fallback
 export function renderReceiptPlainText(props: ReceiptEmailProps): string {
-  const linesText = props.lines
+  const linesText = (props.lines || [])
     .map(
       (l) =>
         `- ${l.description} | ${l.quantity} ${l.unit} @ ${l.rateFormatted} = ${l.amountFormatted}`
@@ -235,10 +311,10 @@ export function renderReceiptPlainText(props: ReceiptEmailProps): string {
     .join("\n");
 
   return `
-${props.shopFullName}
+${props.shopFullName || "Kamran Karyana General Store"}
 ${props.shopAddress || ""} • ${props.shopPhone || ""}
 --------------------------------------------------
-${props.receiptTypeTitle}
+${props.receiptTypeTitle || "Receipt"} / ${props.receiptTypeUrduTitle || "رسید"}
 Receipt Number: ${props.receiptNumber}
 Date & Time:    ${props.receiptDateFormatted}
 Billed To:      ${props.customerName} (Khata #${props.customerKhataNumber})
@@ -247,19 +323,19 @@ ITEMS:
 ${linesText}
 --------------------------------------------------
 Transaction Total: ${props.amountFormatted}
-${props.balanceBeforeFormatted ? `Previous Balance: ${props.balanceBeforeFormatted}\n` : ""}${props.balanceAfterFormatted ? `Net Balance Due:   ${props.balanceAfterFormatted}\n` : ""}
+${props.amountInWords ? `Amount in Words:  ${props.amountInWords}\n` : ""}${props.balanceBeforeFormatted ? `Previous Balance: ${props.balanceBeforeFormatted}\n` : ""}${props.balanceAfterFormatted ? `Remaining Udhaar: ${props.balanceAfterFormatted}\n` : ""}
 Verification Code: ${props.verifyCode}
 View Online:       ${props.publicReceiptUrl}
 --------------------------------------------------
-${props.footerNote || ""}
+${props.footerNote || "خریداری کا شکریہ!"}
 `.trim();
 }
 
-// Styling Constants (Creamy Blue palette)
+// Styling Constants (Clean Light Palette: Paper #F8F2E4, Pine #2C423F, Slate #1E293B)
 const mainStyle: React.CSSProperties = {
   backgroundColor: "#F8F2E4",
   fontFamily:
-    "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+    "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', Helvetica, Arial, sans-serif",
   padding: "32px 0",
   margin: 0,
 };
@@ -276,14 +352,14 @@ const containerStyle: React.CSSProperties = {
 };
 
 const headerSection: React.CSSProperties = {
-  marginBottom: "20px",
+  marginBottom: "16px",
 };
 
 const brandBadge: React.CSSProperties = {
   fontSize: "10px",
   fontWeight: 700,
   letterSpacing: "1.5px",
-  color: "#3F72AF",
+  color: "#2C423F",
   textTransform: "uppercase",
   margin: "0 0 4px 0",
 };
@@ -299,50 +375,67 @@ const brandTitle: React.CSSProperties = {
 const brandSubtitle: React.CSSProperties = {
   fontSize: "12px",
   color: "#64748B",
-  margin: "0",
+  margin: 0,
 };
 
-const metaSection: React.CSSProperties = {
-  backgroundColor: "#F1F6FB",
-  borderRadius: "10px",
-  padding: "10px 14px",
-  margin: "16px 0",
+const typeBannerStyle: React.CSSProperties = {
+  backgroundColor: "#EBF3FA",
+  borderRadius: "8px",
+  padding: "8px 12px",
+  marginBottom: "16px",
   border: "1px solid #CFE0F1",
 };
 
-const metaLabel: React.CSSProperties = {
-  fontSize: "9px",
+const typeBannerText: React.CSSProperties = {
+  fontSize: "13px",
   fontWeight: 700,
-  letterSpacing: "1px",
+  color: "#2C423F",
+  margin: 0,
+  textAlign: "center",
+};
+
+const metaSection: React.CSSProperties = {
+  marginBottom: "16px",
+};
+
+const metaLabel: React.CSSProperties = {
+  fontSize: "10px",
+  fontWeight: 700,
   color: "#64748B",
-  textTransform: "uppercase",
+  letterSpacing: "0.5px",
   margin: "0 0 2px 0",
+};
+
+const metaValueMono: React.CSSProperties = {
+  fontSize: "13px",
+  fontWeight: 700,
+  color: "#2C423F",
+  fontFamily: "monospace",
+  margin: 0,
 };
 
 const metaValue: React.CSSProperties = {
   fontSize: "12px",
-  fontWeight: 600,
-  color: "#1E293B",
+  fontWeight: 500,
+  color: "#334155",
   margin: 0,
 };
 
-const metaValueMono: React.CSSProperties = {
-  fontSize: "12px",
-  fontWeight: 700,
-  fontFamily: "monospace",
-  color: "#3F72AF",
-  margin: 0,
-};
-
-const customerSection: React.CSSProperties = {
+const dividerStyle: React.CSSProperties = {
+  borderColor: "#CFE0F1",
+  borderStyle: "dashed",
   margin: "16px 0",
 };
 
+const customerSection: React.CSSProperties = {
+  marginBottom: "16px",
+};
+
 const customerNameStyle: React.CSSProperties = {
-  fontSize: "16px",
+  fontSize: "15px",
   fontWeight: 700,
   color: "#1E293B",
-  margin: "2px 0",
+  margin: "0 0 2px 0",
 };
 
 const customerMetaStyle: React.CSSProperties = {
@@ -352,7 +445,7 @@ const customerMetaStyle: React.CSSProperties = {
 };
 
 const itemsSection: React.CSSProperties = {
-  margin: "16px 0",
+  marginBottom: "16px",
 };
 
 const tableHeaderRow: React.CSSProperties = {
@@ -364,14 +457,13 @@ const tableHeaderRow: React.CSSProperties = {
 const tableHeaderLabel: React.CSSProperties = {
   fontSize: "10px",
   fontWeight: 700,
-  letterSpacing: "0.5px",
   color: "#64748B",
-  textTransform: "uppercase",
+  letterSpacing: "0.5px",
   margin: 0,
 };
 
 const tableRow: React.CSSProperties = {
-  padding: "6px 0",
+  padding: "4px 0",
 };
 
 const itemDesc: React.CSSProperties = {
@@ -390,107 +482,113 @@ const itemQty: React.CSSProperties = {
 const itemAmount: React.CSSProperties = {
   fontSize: "12px",
   fontWeight: 700,
-  fontFamily: "monospace",
   color: "#1E293B",
+  fontFamily: "monospace",
   margin: 0,
 };
 
-const dividerStyle: React.CSSProperties = {
-  borderColor: "#CFE0F1",
-  margin: "16px 0",
-};
-
 const summarySection: React.CSSProperties = {
-  margin: "16px 0",
+  marginBottom: "20px",
 };
 
 const summaryLabel: React.CSSProperties = {
   fontSize: "12px",
-  color: "#475569",
+  color: "#64748B",
   margin: 0,
 };
 
 const summaryValue: React.CSSProperties = {
   fontSize: "12px",
-  fontWeight: 500,
+  fontWeight: 600,
+  color: "#334155",
   fontFamily: "monospace",
-  color: "#1E293B",
   margin: 0,
 };
 
 const summaryValueBold: React.CSSProperties = {
-  fontSize: "14px",
-  fontWeight: 700,
-  fontFamily: "monospace",
+  fontSize: "15px",
+  fontWeight: 800,
   color: "#1E293B",
+  fontFamily: "monospace",
   margin: 0,
 };
 
+const urduWordsText: React.CSSProperties = {
+  fontSize: "12px",
+  color: "#2C423F",
+  fontWeight: 600,
+  margin: "0 0 4px 0",
+  textAlign: "right",
+};
+
 const netBalanceRow: React.CSSProperties = {
-  backgroundColor: "#E3EEF8",
+  backgroundColor: "#E8F5E9",
   borderRadius: "8px",
-  padding: "10px 12px",
+  padding: "8px 12px",
+  border: "1px solid #C8E6C9",
   marginTop: "8px",
 };
 
 const netBalanceLabel: React.CSSProperties = {
   fontSize: "12px",
   fontWeight: 700,
-  color: "#1E293B",
+  color: "#1B5E20",
   margin: 0,
 };
 
 const netBalanceValue: React.CSSProperties = {
   fontSize: "14px",
   fontWeight: 800,
+  color: "#1B5E20",
   fontFamily: "monospace",
-  color: "#2B6E4F",
   margin: 0,
 };
 
 const actionSection: React.CSSProperties = {
-  backgroundColor: "#F1F6FB",
+  backgroundColor: "#F1F5F9",
   borderRadius: "12px",
-  border: "1px dashed #B5CFE8",
   padding: "16px",
-  margin: "20px 0",
+  marginBottom: "20px",
+  border: "1px solid #CFE0F1",
 };
 
 const securityBadge: React.CSSProperties = {
   fontSize: "9px",
   fontWeight: 700,
-  letterSpacing: "1px",
-  color: "#3F72AF",
-  textTransform: "uppercase",
+  letterSpacing: "0.5px",
+  color: "#1B5E20",
   margin: "0 0 4px 0",
 };
 
 const verifyCodeStyle: React.CSSProperties = {
   fontSize: "11px",
+  fontWeight: 700,
   fontFamily: "monospace",
-  color: "#64748B",
-  margin: "0 0 12px 0",
+  color: "#2C423F",
+  margin: "0 0 10px 0",
 };
 
 const buttonStyle: React.CSSProperties = {
-  backgroundColor: "#3F72AF",
-  color: "#FFFBF2",
-  borderRadius: "8px",
-  padding: "9px 16px",
-  fontSize: "12px",
-  fontWeight: 600,
-  textDecoration: "none",
   display: "inline-block",
+  backgroundColor: "#2C423F",
+  color: "#FFFFFF",
+  fontSize: "12px",
+  fontWeight: 700,
+  padding: "8px 16px",
+  borderRadius: "8px",
+  textDecoration: "none",
 };
 
 const footerSection: React.CSSProperties = {
-  marginTop: "20px",
   textAlign: "center",
+  borderTop: "1px solid #CFE0F1",
+  paddingTop: "16px",
 };
 
 const footerTextStyle: React.CSSProperties = {
-  fontSize: "11px",
-  color: "#64748B",
+  fontSize: "12px",
+  fontWeight: 600,
+  color: "#2C423F",
   margin: "0 0 6px 0",
 };
 

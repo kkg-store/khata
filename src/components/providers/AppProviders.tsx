@@ -5,6 +5,12 @@ import { SessionProvider } from "next-auth/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import Lenis from "lenis";
+import { UiPreferencesProvider } from "./UiPreferenceContext";
+import { MotionNotice } from "./MotionNotice";
+import { RouteLoadingBar } from "@/components/shell/RouteLoadingBar";
+import { SessionExpiredModal } from "@/components/shell/SessionExpiredModal";
+import { UpdateBanner } from "@/components/shell/UpdateBanner";
+import { InstallPromptSheet } from "@/components/shell/InstallPromptSheet";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -19,7 +25,17 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       })
   );
 
+  const [isMobile, setIsMobile] = useState(false);
+
   useEffect(() => {
+    // Check mobile viewport for toaster position
+    const checkViewport = () => {
+      setIsMobile(window.innerWidth < 640);
+    };
+    checkViewport();
+    window.addEventListener("resize", checkViewport, { passive: true });
+
+    // Register service worker if available
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch((err) => {
         console.warn("SW registration failed:", err);
@@ -56,6 +72,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     }
 
     return () => {
+      window.removeEventListener("resize", checkViewport);
       if (rafId) cancelAnimationFrame(rafId);
       lenis?.destroy();
     };
@@ -64,19 +81,42 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
       <QueryClientProvider client={queryClient}>
-        {children}
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            style: {
-              background: "var(--cream-50)",
-              color: "var(--ink-900)",
-              border: "1px solid var(--cream-300)",
-              borderRadius: "var(--radius-md)",
-              boxShadow: "var(--shadow-soft)",
-            },
-          }}
-        />
+        <UiPreferencesProvider>
+          {/* Top route loading bar */}
+          <RouteLoadingBar />
+
+          {/* System & Global Shell Overlays */}
+          <MotionNotice />
+          <SessionExpiredModal />
+          <UpdateBanner />
+          <InstallPromptSheet />
+
+          {/* Children app contents */}
+          {children}
+
+          {/*
+            Sonner Toaster:
+            - Desktop: bottom-right (never obscures navigation or actions)
+            - Mobile: top-center (never obscures bottom tab bar or raised Add button)
+            - Light theme only with tokens
+          */}
+          <Toaster
+            position={isMobile ? "top-center" : "bottom-right"}
+            visibleToasts={3}
+            duration={5000}
+            toastOptions={{
+              style: {
+                background: "var(--paper)",
+                color: "var(--text-strong)",
+                border: "1px solid var(--line)",
+                borderRadius: "var(--radius-md)",
+                boxShadow: "var(--shadow-md)",
+                fontFamily: "var(--font-ui)",
+                fontSize: "13px",
+              },
+            }}
+          />
+        </UiPreferencesProvider>
       </QueryClientProvider>
     </SessionProvider>
   );

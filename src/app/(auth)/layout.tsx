@@ -21,6 +21,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
       <header className="w-full border-b border-[var(--sky-200)] bg-[var(--cream-50)]/85 backdrop-blur-md z-10">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <Link href="/login" className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icons/kkgs-monogram.svg"
               alt={branding.name}

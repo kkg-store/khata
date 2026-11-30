@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "motion/react";
-import { Check, Mail, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Check, ShieldAlert, ShieldCheck } from "lucide-react";
 import { sendOtpAction, signOutCurrentAction, verifyOtpAction } from "@/app/actions/auth";
+import { PixelSprite } from "@/components/art/PixelSprite";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
 export function VerifyOtpForm({
@@ -19,7 +19,6 @@ export function VerifyOtpForm({
   purpose: "SIGNUP_VERIFY" | "NEW_DEVICE_LOGIN";
   initialKhataNumber?: string;
 }) {
-  const router = useRouter();
   const { update } = useSession();
 
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
@@ -30,6 +29,7 @@ export function VerifyOtpForm({
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   // 60-second cooldown timer
@@ -126,8 +126,10 @@ export function VerifyOtpForm({
   const onResend = () => {
     setError(null);
     setInfo(null);
+    setIsSending(true);
     startTransition(async () => {
       const res = await sendOtpAction({ purpose, email });
+      setIsSending(false);
       if (!res.ok) {
         setError(res.error);
         if (res.retryAfterSeconds) setCooldown(res.retryAfterSeconds);
@@ -163,6 +165,26 @@ export function VerifyOtpForm({
         {dict.otpSubtitle}
       </p>
 
+      {/* Envelope sprite flying state on sending/resending */}
+      <AnimatePresence>
+        {isSending && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="flex items-center gap-3 p-3 rounded-xl bg-[var(--sky-100)] border border-[var(--sky-200)] text-xs text-[var(--blue-800)]"
+          >
+            <motion.div
+              animate={{ y: [-3, 3, -3], x: [0, 4, 0] }}
+              transition={{ repeat: Infinity, duration: 1.2, ease: "easeInOut" }}
+            >
+              <PixelSprite name="envelope" scale={2} label="Sending email" />
+            </motion.div>
+            <span>Sending verification code to {maskedEmail}...</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <AnimatePresence>
         {error && (
           <motion.div
@@ -197,7 +219,7 @@ export function VerifyOtpForm({
         }}
         className="space-y-5"
       >
-        {/* 6 Digit Input Boxes */}
+        {/* 6 Digit Input Boxes with Wave Animation on verify */}
         <div>
           <label className="text-xs font-semibold text-[var(--slate-800)] block mb-2.5">
             6-Digit Verification Code
@@ -209,13 +231,19 @@ export function VerifyOtpForm({
                 <motion.div
                   key={index}
                   animate={
-                    error
-                      ? { x: [-4, 4, -3, 3, 0] }
-                      : isFilled
-                        ? { scale: [1, 1.08, 1] }
-                        : {}
+                    isPending
+                      ? { y: [0, -8, 0] }
+                      : error
+                        ? { x: [-5, 5, -3, 3, 0] }
+                        : isFilled
+                          ? { scale: [1, 1.08, 1] }
+                          : {}
                   }
-                  transition={{ duration: 0.2 }}
+                  transition={
+                    isPending
+                      ? { repeat: Infinity, duration: 0.6, delay: index * 0.08, ease: "easeInOut" }
+                      : { duration: 0.2 }
+                  }
                 >
                   <input
                     ref={(el) => {
@@ -270,7 +298,7 @@ export function VerifyOtpForm({
           <span>{dict.rememberDevice}</span>
         </label>
 
-        {/* Submit Button */}
+        {/* Submit Button with Pixel Check on success */}
         <button
           type="submit"
           disabled={isPending || isSuccess || digits.join("").length !== 6}
@@ -279,17 +307,17 @@ export function VerifyOtpForm({
           {isPending ? (
             <span>Verifying code...</span>
           ) : isSuccess ? (
-            <>
-              <Check className="h-4 w-4 text-[var(--cream-50)]" />
-              <span>Device Verified!</span>
-            </>
+            <span className="flex items-center gap-2 text-[var(--cream-50)] font-bold">
+              <PixelSprite name="check" scale={2} label="Verified check" />
+              <span>Verified!</span>
+            </span>
           ) : (
             <span>{dict.otpVerifyBtn}</span>
           )}
         </button>
       </form>
 
-      {/* Resend & Cooldown Ring in Blue-600 & Sky-200 */}
+      {/* Resend & Cooldown Ring */}
       <div className="flex items-center justify-between pt-2 text-xs border-t border-[var(--sky-200)]">
         <button
           type="button"

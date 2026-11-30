@@ -107,8 +107,9 @@ export async function loginWithEmailAction(raw: unknown): Promise<ActionResult<{
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid credentials" };
   }
 
+  let signInResult: unknown;
   try {
-    await signIn("credentials", {
+    signInResult = await signIn("credentials", {
       email: parsed.data.email,
       password: parsed.data.password,
       redirect: false,
@@ -118,6 +119,25 @@ export async function loginWithEmailAction(raw: unknown): Promise<ActionResult<{
     if (message.includes("RATE_LIMITED")) {
       return { ok: false, error: "Too many login attempts. Please wait 15 minutes." };
     }
+    return { ok: false, error: "Invalid email or password." };
+  }
+
+  // NextAuth v5 signIn with redirect: false returns a URL string on error (e.g. ?error=CredentialsSignin)
+  if (
+    typeof signInResult === "string" &&
+    (signInResult.includes("error=") || signInResult.includes("CredentialsSignin"))
+  ) {
+    return { ok: false, error: "Invalid email or password." };
+  }
+
+  if (
+    signInResult &&
+    typeof signInResult === "object" &&
+    ("error" in signInResult ||
+      (typeof (signInResult as { url?: unknown }).url === "string" &&
+        (((signInResult as { url: string }).url.includes("error=") ||
+          (signInResult as { url: string }).url.includes("CredentialsSignin")))))
+  ) {
     return { ok: false, error: "Invalid email or password." };
   }
 
@@ -566,4 +586,159 @@ export async function updateUiPreferencesAction(params: {
 
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+export async function onboardOwnerShopAction(input: {
+  shopName: string;
+  fullName?: string;
+  phone: string;
+  address?: string;
+  tagline?: string;
+  logoUrl?: string;
+  lang?: "en" | "ur";
+  paymentMethods?: {
+    cashEnabled?: boolean;
+    easypaisaTitle?: string;
+    easypaisaNumber?: string;
+    jazzcashTitle?: string;
+    jazzcashNumber?: string;
+    bankName?: string;
+    bankTitle?: string;
+    bankIban?: string;
+  };
+}): Promise<ActionResult<{ redirectTo: string }>> {
+  const ctx = await requireVerifiedUser();
+  if (ctx.user.role !== "OWNER" && ctx.user.role !== "SUPER_ADMIN") {
+    await prisma.user.update({
+      where: { id: ctx.user.id },
+      data: { role: UserRole.OWNER },
+    });
+  }
+
+  const slug =
+    input.shopName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "") || `shop-${Date.now().toString(36)}`;
+
+  let shop = await prisma.shop.findFirst({
+    where: { ownerId: ctx.user.id },
+    include: { settings: true },
+  });
+
+  if (!shop) {
+    shop = await prisma.shop.create({
+      data: {
+        slug: `${slug}-${Math.floor(1000 + Math.random() * 9000)}`,
+        ownerId: ctx.user.id,
+        isActive: true,
+        settings: {
+          create: {
+            name: input.shopName.trim(),
+            fullName: input.fullName?.trim() || input.shopName.trim(),
+            phone: input.phone.trim(),
+            address: input.address?.trim() || "Pakistan",
+            tagline: input.tagline?.trim() || "Aap ka bharosa, hamari pehchan",
+            logoUrl: input.logoUrl || null,
+            paymentDetails: input.paymentMethods ?? {},
+          },
+        },
+        members: {
+          create: {
+            userId: ctx.user.id,
+            role: UserRole.OWNER,
+            isActive: true,
+          },
+        },
+      },
+      include: { settings: true },
+    });
+  } else {
+    await prisma.shopSettings.upsert({
+      where: { shopId: shop.id },
+      update: {
+        name: input.shopName.trim(),
+        fullName: input.fullName?.trim() || input.shopName.trim(),
+        phone: input.phone.trim(),
+        address: input.address?.trim() || "Pakistan",
+        tagline: input.tagline?.trim() || "Aap ka bharosa, hamari pehchan",
+        logoUrl: input.logoUrl || null,
+        paymentDetails: input.paymentMethods ?? {},
+      },
+      create: {
+        shopId: shop.id,
+        name: input.shopName.trim(),
+        fullName: input.fullName?.trim() || input.shopName.trim(),
+        phone: input.phone.trim(),
+        address: input.address?.trim() || "Pakistan",
+        tagline: input.tagline?.trim() || "Aap ka bharosa, hamari pehchan",
+        logoUrl: input.logoUrl || null,
+        paymentDetails: input.paymentMethods ?? {},
+      },
+    });
+  }
+
+  if (input.lang) {
+    const cookieStore = await cookies();
+    cookieStore.set("kkgs_lang", input.lang, { path: "/", maxAge: 365 * 86400 });
+    await prisma.user.update({
+      where: { id: ctx.user.id },
+      data: { preferredLang: input.lang },
+    });
+  }
+
+  revalidatePath("/", "layout");
+  return { ok: true, data: { redirectTo: "/" } };
+}
+
+export async function linkKhataAction(input: {
+  mode: "invite" | "phone" | "qr";
+  inviteCode?: string;
+  phone?: string;
+  khataNumber?: string;
+  shopSlug?: string;
+}): Promise<ActionResult<{ message: string; status: string }>> {
+  const ctx = await requireVerifiedUser();
+  const phone = input.phone?.trim() || ctx.user.phone || "";
+
+  const shop = input.shopSlug
+    ? await prisma.shop.findUnique({ where: { slug: input.shopSlug } })
+    : await prisma.shop.findFirst({ where: { isActive: true } });
+
+  if (!shop) {
+    return { ok: false, error: "Store not found or inactive." };
+  }
+
+  const cleanPhone = phone.replace(/\D/g, "");
+  const matchingParty = await prisma.party.findFirst({
+    where: {
+      shopId: shop.id,
+      OR: [
+        ...(cleanPhone ? [{ phone: { contains: cleanPhone } }] : []),
+        ...(input.khataNumber ? [{ khataNumber: input.khataNumber.trim().toUpperCase() }] : []),
+      ],
+    },
+  });
+
+  await prisma.customerLinkRequest.create({
+    data: {
+      shopId: shop.id,
+      userId: ctx.user.id,
+      partyId: matchingParty?.id ?? null,
+      phone: phone || "Not specified",
+      khataNumber: input.khataNumber?.trim().toUpperCase() || null,
+      status: "PENDING",
+    },
+  });
+
+  revalidatePath("/link");
+  revalidatePath("/customer");
+
+  return {
+    ok: true,
+    data: {
+      message: "Link request submitted. Waiting for shopkeeper approval.",
+      status: "PENDING",
+    },
+  };
 }

@@ -25,6 +25,7 @@ export function LoginForm({
   const [rememberDevice, setRememberDevice] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [shakeKey, setShakeKey] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   const onSubmit = (e: React.FormEvent) => {
@@ -33,7 +34,9 @@ export function LoginForm({
     startTransition(async () => {
       const res = await loginWithEmailAction({ email, password, rememberDevice });
       if (!res.ok) {
+        setIsSuccess(false);
         setError(res.error);
+        setShakeKey((k) => k + 1);
         return;
       }
       setIsSuccess(true);
@@ -45,21 +48,32 @@ export function LoginForm({
           if (
             callback &&
             !callback.includes("verify-otp") &&
+            !callback.includes("verify-2fa") &&
+            !callback.includes("verify") &&
             !callback.includes("login") &&
+            !callback.includes("sign-in") &&
             !res.data?.redirectTo?.startsWith("/verify-")
           ) {
             dest = callback;
           }
         } catch {}
-        window.location.href = dest;
+        if (dest === "/login" || dest === "/sign-in") {
+          dest = "/";
+        }
+        router.push(dest);
       }, 400);
     });
   };
 
   return (
     <motion.div
+      key={shakeKey}
       initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
+      animate={
+        shakeKey > 0
+          ? { opacity: 1, y: 0, x: [0, -10, 10, -8, 8, -4, 4, 0] }
+          : { opacity: 1, y: 0 }
+      }
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       className="space-y-6"
     >

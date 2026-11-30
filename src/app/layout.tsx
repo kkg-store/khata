@@ -1,28 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Fraunces, Noto_Nastaliq_Urdu } from "next/font/google";
 import "./globals.css";
+import { fontVariables } from "@/lib/fonts";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { getActiveShopBranding } from "@/lib/auth/branding";
 import { getServerUiPrefs } from "@/lib/i18n/server";
-
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const notoUrdu = Noto_Nastaliq_Urdu({
-  variable: "--font-noto-urdu",
-  subsets: ["arabic"],
-  weight: ["400", "700"],
-  display: "swap",
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getActiveShopBranding();
@@ -49,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#F8F2E4",
+  themeColor: "#F6F7F6",
   colorScheme: "light",
   width: "device-width",
   initialScale: 1,
@@ -73,13 +54,13 @@ export default async function RootLayout({
       lang={uiPrefs.lang}
       dir={dir}
       data-urdu-font={uiPrefs.urduFont}
-      className={`${dmSans.variable} ${fraunces.variable} ${notoUrdu.variable} h-full antialiased`}
+      className={`${fontVariables} h-full antialiased`}
       style={{ colorScheme: "light" }}
     >
       <head>
         <meta name="color-scheme" content="light" />
       </head>
-      <body className="min-h-full bg-background text-foreground flex flex-col">
+      <body className="min-h-full bg-[var(--paper)] text-[var(--text-strong)] flex flex-col font-ui">
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

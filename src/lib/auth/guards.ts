@@ -41,6 +41,11 @@ export async function getAuthenticatedSessionOrNull() {
   return { session, dbUser, dbSession };
 }
 
+export async function currentUser() {
+  const ctx = await getAuthenticatedSessionOrNull();
+  return ctx?.dbUser ?? null;
+}
+
 export async function requireVerifiedUser() {
   const ctx = await getAuthenticatedSessionOrNull();
   if (!ctx) redirect("/login");
@@ -67,9 +72,10 @@ export async function requireVerifiedUser() {
   return { session, user: dbUser, dbSession };
 }
 
-export async function requireRole(allowedRoles: UserRole[]) {
+export async function requireRole(allowedRoles: UserRole | UserRole[]) {
+  const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
   const ctx = await requireVerifiedUser();
-  if (!allowedRoles.includes(ctx.user.role)) {
+  if (!roles.includes(ctx.user.role)) {
     if (ctx.user.role === "CUSTOMER") redirect("/customer");
     if (ctx.user.role === "DELIVERY") redirect("/delivery");
     if (ctx.user.role === "SUPER_ADMIN") redirect("/admin");
