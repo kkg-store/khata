@@ -582,6 +582,8 @@ model AuditLog {
   isSuspicious     Boolean  @default(false)
   suspiciousReason String?
   ipAddress        String?
+  prevHash         String?
+  hash             String?
   createdAt        DateTime @default(now())
 
   shop  Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
@@ -597,8 +599,11 @@ model AdminAuditLog {
   action     String
   targetType String
   targetId   String
+  reason     String?
   metadata   Json?
   ipAddress  String?
+  prevHash   String?
+  hash       String?
   createdAt  DateTime @default(now())
 
   admin User @relation(fields: [adminId], references: [id], onDelete: Cascade)
@@ -698,6 +703,7 @@ model Party {
   whatsappConsent     Boolean        @default(true)
   smsConsent          Boolean        @default(true)
   isArchived          Boolean        @default(false)
+  deletedAt           DateTime?
   mergedIntoPartyId   String?
   createdAt           DateTime       @default(now())
   updatedAt           DateTime       @updatedAt
@@ -726,6 +732,7 @@ model Party {
   @@index([shopId, type, isArchived])
   @@index([shopId, phone])
   @@index([shopId, balancePaisa])
+  @@index([shopId, deletedAt])
   @@index([userId])
 }
 
@@ -1188,6 +1195,7 @@ model Product {
   minStockAlertMilli  Int        @default(5000)
   expiryDate          DateTime?
   isActive            Boolean    @default(true)
+  deletedAt           DateTime?
   isFeatured          Boolean    @default(false)
   imageUrl            String?
   createdAt           DateTime   @default(now())
@@ -1199,6 +1207,7 @@ model Product {
   purchaseBillItems PurchaseBillItem[]
 
   @@index([shopId, isActive])
+  @@index([shopId, deletedAt])
   @@index([shopId, barcode])
   @@index([categoryId])
 }
