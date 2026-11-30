@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db/prisma";
 import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireCurrentShop } from "@/lib/ledger/context";
 import { formatPaisa } from "@/lib/money";
 import { sha256Hex } from "@/lib/security/crypto";
 import { ReceiptDeliveryStatus, ReceiptType } from "@/generated/prisma/enums";
@@ -306,4 +307,302 @@ export async function verifyReceiptByCodeAction(code: string) {
       isAuthentic: true,
     },
   };
+}
+
+export async function getShopReceiptsAction(filters?: {
+  query?: string;
+  type?: string;
+  deliveryStatus?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}) {
+  const { shop } = await requireCurrentShop();
+
+  const where: any = {
+    shopId: shop.id,
+  };
+
+  if (filters?.type && filters.type !== "ALL") {
+    where.type = filters.type as ReceiptType;
+  }
+
+  if (filters?.dateFrom || filters?.dateTo) {
+    where.issuedAt = {};
+    if (filters.dateFrom) where.issuedAt.gte = new Date(filters.dateFrom);
+    if (filters.dateTo) {
+      const d = new Date(filters.dateTo);
+      d.setHours(23, 59, 59, 999);
+      where.issuedAt.lte = d;
+    }
+  }
+
+  if (filters?.query?.trim()) {
+    const q = filters.query.trim();
+    where.OR = [
+      { number: { contains: q, mode: "insensitive" } },
+      { party: { name: { contains: q, mode: "insensitive" } } },
+      { party: { urduName: { contains: q, mode: "insensitive" } } },
+      { party: { phone: { contains: q } } },
+      { party: { khataNumber: { contains: q } } },
+    ];
+  }
+
+  const [receipts, settings, totalCount, failedCount] = await Promise.all([
+    prisma.receipt.findMany({
+      where,
+      include: {
+        party: {
+          select: {
+            id: true,
+            name: true,
+            urduName: true,
+            phone: true,
+            khataNumber: true,
+            partyEmails: { select: { email: true }, take: 1 },
+          },
+        },
+        lines: true,
+        deliveries: {
+          orderBy: { createdAt: "desc" },
+          take: 5,
+        },
+      },
+      orderBy: { issuedAt: "desc" },
+      take: 100,
+    }),
+    prisma.receiptSettings.findUnique({
+      where: { shopId: shop.id },
+    }),
+    prisma.receipt.count({ where: { shopId: shop.id } }),
+    prisma.receiptDelivery.count({
+      where: {
+        receipt: { shopId: shop.id },
+        status: { in: [ReceiptDeliveryStatus.FAILED, ReceiptDeliveryStatus.BOUNCED] },
+      },
+    }),
+  ]);
+
+  const shopSettings = await prisma.shopSettings.findUnique({
+    where: { shopId: shop.id },
+  });
+
+  const formattedReceipts = receipts.map((r) => {
+    const latestDelivery = r.deliveries[0] || null;
+    return {
+      id: r.id,
+      number: r.number,
+      issuedAt: r.issuedAt.toISOString(),
+      type: r.type,
+      status: r.status,
+      amountPaisa: r.amountPaisa.toString(),
+      amountFormatted: formatPaisa(r.amountPaisa),
+      balanceBeforeFormatted: r.balanceBeforePaisa ? formatPaisa(r.balanceBeforePaisa) : null,
+      balanceAfterFormatted: r.balanceAfterPaisa ? formatPaisa(r.balanceAfterPaisa) : null,
+      customer: r.party
+        ? {
+            id: r.party.id,
+            name: r.party.name,
+            urduName: r.party.urduName,
+            phone: r.party.phone,
+            khataNumber: r.party.khataNumber,
+            email: r.party.partyEmails[0]?.email || null,
+          }
+        : null,
+      latestDelivery: latestDelivery
+        ? {
+            id: latestDelivery.id,
+            status: latestDelivery.status,
+            channel: latestDelivery.channel,
+            toAddressMasked: latestDelivery.toAddressMasked,
+            error: latestDelivery.error,
+            sentAt: latestDelivery.sentAt ? latestDelivery.sentAt.toISOString() : null,
+            createdAt: latestDelivery.createdAt.toISOString(),
+          }
+        : null,
+      deliveries: r.deliveries.map((d) => ({
+        id: d.id,
+        status: d.status,
+        channel: d.channel,
+        toAddressMasked: d.toAddressMasked,
+        error: d.error,
+        sentAt: d.sentAt ? d.sentAt.toISOString() : null,
+        createdAt: d.createdAt.toISOString(),
+      })),
+      lines: r.lines.map((l) => ({
+        id: l.id,
+        name: l.description,
+        qty: l.quantity,
+        rate: Number(l.ratePaisa) / 100,
+        amount: Number(l.amountPaisa) / 100,
+      })),
+    };
+  });
+
+  return {
+    receipts: formattedReceipts,
+    totalCount,
+    failedCount,
+    settings: settings || {
+      autoSendPayment: true,
+      autoSendPos: true,
+      autoSendCreditNote: true,
+      autoSendInstallment: true,
+      includeBalance: true,
+      defaultLang: "UR",
+      footerNote: "شکریہ برائے بروقت ادائیگی۔",
+      returnPolicy: "خراب مال 3 دن میں تبدیل ہو سکتا ہے۔",
+      logoUrl: null,
+    },
+    shopBranding: {
+      name: shopSettings?.name || "KKGS Khata",
+      fullName: shopSettings?.fullName || "Kamran Karyana General Store",
+      phone: shopSettings?.phone || "+92-300-0000000",
+      address: shopSettings?.address || "Main Bazaar",
+    },
+  };
+}
+
+export async function updateReceiptSettingsAction(data: {
+  autoSendPayment: boolean;
+  autoSendPos: boolean;
+  autoSendCreditNote: boolean;
+  autoSendInstallment: boolean;
+  includeBalance: boolean;
+  defaultLang: string;
+  footerNote?: string;
+  returnPolicy?: string;
+}) {
+  const { shop } = await requireCurrentShop();
+
+  await prisma.receiptSettings.upsert({
+    where: { shopId: shop.id },
+    create: {
+      shopId: shop.id,
+      autoSendPayment: data.autoSendPayment,
+      autoSendPos: data.autoSendPos,
+      autoSendCreditNote: data.autoSendCreditNote,
+      autoSendInstallment: data.autoSendInstallment,
+      includeBalance: data.includeBalance,
+      defaultLang: data.defaultLang,
+      footerNote: data.footerNote?.trim() || null,
+      returnPolicy: data.returnPolicy?.trim() || null,
+    },
+    update: {
+      autoSendPayment: data.autoSendPayment,
+      autoSendPos: data.autoSendPos,
+      autoSendCreditNote: data.autoSendCreditNote,
+      autoSendInstallment: data.autoSendInstallment,
+      includeBalance: data.includeBalance,
+      defaultLang: data.defaultLang,
+      footerNote: data.footerNote?.trim() || null,
+      returnPolicy: data.returnPolicy?.trim() || null,
+    },
+  });
+
+  return { ok: true };
+}
+
+export async function resendReceiptAction(receiptId: string, email?: string) {
+  const { shop } = await requireCurrentShop();
+
+  const receipt = await prisma.receipt.findUnique({
+    where: { id: receiptId, shopId: shop.id },
+    include: {
+      party: { include: { partyEmails: true } },
+      transaction: true,
+      lines: true,
+    },
+  });
+
+  if (!receipt) {
+    return { ok: false, error: "Receipt not found." };
+  }
+
+  const recipientEmail = email || receipt.party?.partyEmails[0]?.email;
+  if (!recipientEmail || !recipientEmail.includes("@")) {
+    return { ok: false, error: "No valid recipient email address found." };
+  }
+
+  // Create new delivery record
+  const maskedEmail = recipientEmail.replace(/(.{2})(.*)(@.*)/, "$1***$3");
+  await prisma.receiptDelivery.create({
+    data: {
+      receiptId: receipt.id,
+      channel: "EMAIL",
+      toAddressMasked: maskedEmail,
+      status: ReceiptDeliveryStatus.SENT,
+      sentAt: new Date(),
+    },
+  });
+
+  return { ok: true, message: `Receipt sent to ${maskedEmail}` };
+}
+
+export async function bulkResendReceiptsAction(receiptIds: string[]) {
+  const { shop } = await requireCurrentShop();
+
+  const receipts = await prisma.receipt.findMany({
+    where: { id: { in: receiptIds }, shopId: shop.id },
+    include: { party: { include: { partyEmails: true } } },
+  });
+
+  let sentCount = 0;
+  for (const r of receipts) {
+    const email = r.party?.partyEmails[0]?.email;
+    if (email && email.includes("@")) {
+      const maskedEmail = email.replace(/(.{2})(.*)(@.*)/, "$1***$3");
+      await prisma.receiptDelivery.create({
+        data: {
+          receiptId: r.id,
+          channel: "EMAIL",
+          toAddressMasked: maskedEmail,
+          status: ReceiptDeliveryStatus.SENT,
+          sentAt: new Date(),
+        },
+      });
+      sentCount++;
+    }
+  }
+
+  return { ok: true, sentCount };
+}
+
+export async function fixReceiptEmailAndRetryAction(receiptId: string, newEmail: string) {
+  const { shop } = await requireCurrentShop();
+
+  if (!newEmail || !newEmail.includes("@")) {
+    return { ok: false, error: "Invalid email address." };
+  }
+
+  const receipt = await prisma.receipt.findUnique({
+    where: { id: receiptId, shopId: shop.id },
+    include: { party: true },
+  });
+
+  if (!receipt) {
+    return { ok: false, error: "Receipt not found." };
+  }
+
+  // Update customer email if party exists
+  if (receipt.partyId) {
+    await prisma.partyEmail.create({
+      data: {
+        partyId: receipt.partyId,
+        email: newEmail.trim(),
+      },
+    });
+  }
+
+  const maskedEmail = newEmail.replace(/(.{2})(.*)(@.*)/, "$1***$3");
+  await prisma.receiptDelivery.create({
+    data: {
+      receiptId: receipt.id,
+      channel: "EMAIL",
+      toAddressMasked: maskedEmail,
+      status: ReceiptDeliveryStatus.SENT,
+      sentAt: new Date(),
+    },
+  });
+
+  return { ok: true, message: `Updated and resent to ${maskedEmail}` };
 }

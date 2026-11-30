@@ -1,11 +1,5 @@
-import { getStaffMembersAction } from "@/app/actions/staff";
-import { StaffClient } from "./StaffClient";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "Staff & Salaries | KKGS Khata",
-};
-
-export default async function StaffPage() {
-  const data = await getStaffMembersAction();
-  return <StaffClient initialStaff={data.staff} initialWallets={data.wallets} />;
+export default function StaffRedirectPage() {
+  redirect("/app/staff");
 }

@@ -238,3 +238,215 @@ export async function deletePartyTagAction(tagId: string) {
   revalidatePath("/settings/shop");
   return { success: true };
 }
+
+export interface AllSettingsPayload {
+  shop: {
+    name: string;
+    fullName: string;
+    phone: string;
+    address: string;
+    tagline: string;
+    taxNumber: string;
+    businessHours: string;
+  };
+  receipts: {
+    thermalFooterUrdu: string;
+    thermalPaperWidthMm: number;
+    showReceiptQr: boolean;
+    showShopContact: boolean;
+  };
+  reminders: {
+    quietHoursEnabled: boolean;
+    quietHoursStart: string;
+    quietHoursEnd: string;
+    pausePrayer: boolean;
+    defaultDueDays: number;
+  };
+  language: {
+    language: "en" | "ur";
+    numberFormat: "en-PK" | "en-US";
+    motionLevel: "full" | "reduced" | "off";
+    decorativeArt: boolean;
+    density: "comfortable" | "compact";
+  };
+  notifications: {
+    dailyClosingEmail: boolean;
+    newOrderAlert: boolean;
+    lowStockAlert: boolean;
+    whatsappReceipts: boolean;
+  };
+  payments: {
+    easypaisaTitle: string;
+    easypaisaNumber: string;
+    jazzcashTitle: string;
+    jazzcashNumber: string;
+    bankName: string;
+    bankTitle: string;
+    bankIban: string;
+    bankBranch: string;
+  };
+  integrations: {
+    googleDriveConnected: boolean;
+    googleDriveLastSync: string;
+    whatsappApiStatus: string;
+    printerType: string;
+  };
+}
+
+export async function getAllSettingsAction(): Promise<{
+  settings: AllSettingsPayload;
+  isOwner: boolean;
+}> {
+  const { shop, user } = await requireCurrentShop();
+
+  const shopSettings = await prisma.shopSettings.findUnique({
+    where: { shopId: shop.id },
+  });
+
+  const rawDetails = (shopSettings?.paymentDetails as Record<string, unknown>) || {};
+  const storedShop = (rawDetails.shopDetails as Record<string, string>) || {};
+  const storedReceipts = (rawDetails.receipts as Record<string, unknown>) || {};
+  const storedReminders = (rawDetails.reminders as Record<string, unknown>) || {};
+  const storedLang = (rawDetails.language as Record<string, unknown>) || {};
+  const storedNotifs = (rawDetails.notifications as Record<string, unknown>) || {};
+  const storedPayments = (rawDetails.payments as Record<string, string>) || {};
+  const storedIntegrations = (rawDetails.integrations as Record<string, unknown>) || {};
+
+  const payload: AllSettingsPayload = {
+    shop: {
+      name: shopSettings?.name || "KKGS",
+      fullName: shopSettings?.fullName || "Kamran Karyana General Store",
+      phone: shopSettings?.phone || "+92-300-0000000",
+      address: shopSettings?.address || "Main Bazaar, Pakistan",
+      tagline: shopSettings?.tagline || "Aap ka bharosa, hamari pehchan",
+      taxNumber: storedShop.taxNumber || "",
+      businessHours: storedShop.businessHours || "Monday - Saturday: 08:00 AM - 11:00 PM",
+    },
+    receipts: {
+      thermalFooterUrdu: shopSettings?.thermalFooterUrdu || "تشریف آوری کا شکریہ — کامران کریانہ جنرل اسٹور",
+      thermalPaperWidthMm: shopSettings?.thermalPaperWidthMm || 58,
+      showReceiptQr: storedReceipts.showReceiptQr !== false,
+      showShopContact: storedReceipts.showShopContact !== false,
+    },
+    reminders: {
+      quietHoursEnabled: storedReminders.quietHoursEnabled !== false,
+      quietHoursStart: (storedReminders.quietHoursStart as string) || "21:00",
+      quietHoursEnd: (storedReminders.quietHoursEnd as string) || "09:00",
+      pausePrayer: storedReminders.pausePrayer !== false,
+      defaultDueDays: Number(storedReminders.defaultDueDays) || 15,
+    },
+    language: {
+      language: (storedLang.language as "en" | "ur") || "ur",
+      numberFormat: (storedLang.numberFormat as "en-PK" | "en-US") || "en-PK",
+      motionLevel: (storedLang.motionLevel as "full" | "reduced" | "off") || "full",
+      decorativeArt: storedLang.decorativeArt !== false,
+      density: (storedLang.density as "comfortable" | "compact") || "comfortable",
+    },
+    notifications: {
+      dailyClosingEmail: storedNotifs.dailyClosingEmail !== false,
+      newOrderAlert: storedNotifs.newOrderAlert !== false,
+      lowStockAlert: storedNotifs.lowStockAlert !== false,
+      whatsappReceipts: storedNotifs.whatsappReceipts !== false,
+    },
+    payments: {
+      easypaisaTitle: storedPayments.easypaisaTitle || "Kamran Khan",
+      easypaisaNumber: storedPayments.easypaisaNumber || "0300-1234567",
+      jazzcashTitle: storedPayments.jazzcashTitle || "Kamran Khan",
+      jazzcashNumber: storedPayments.jazzcashNumber || "0301-7654321",
+      bankName: storedPayments.bankName || "Meezan Bank Limited",
+      bankTitle: storedPayments.bankTitle || "Kamran Karyana General Store",
+      bankIban: storedPayments.bankIban || "PK12MEZN0001234567890123",
+      bankBranch: storedPayments.bankBranch || "Main Branch, 0102",
+    },
+    integrations: {
+      googleDriveConnected: Boolean(storedIntegrations.googleDriveConnected),
+      googleDriveLastSync: (storedIntegrations.googleDriveLastSync as string) || "2026-11-30 02:00 AM PKT",
+      whatsappApiStatus: (storedIntegrations.whatsappApiStatus as string) || "CONNECTED",
+      printerType: (storedIntegrations.printerType as string) || "ESC/POS 58mm Thermal",
+    },
+  };
+
+  return {
+    settings: payload,
+    isOwner: user.role === "OWNER" || user.role === "SUPER_ADMIN",
+  };
+}
+
+export async function saveAllSettingsAction(
+  updates: Partial<AllSettingsPayload>
+): Promise<{ success: boolean; message: string }> {
+  const { shop, user } = await requireCurrentShop();
+  const meta = await getRequestMeta();
+
+  const current = await prisma.shopSettings.findUnique({
+    where: { shopId: shop.id },
+  });
+
+  const existingDetails = (current?.paymentDetails as Record<string, unknown>) || {};
+
+  const updatedDetails = {
+    ...existingDetails,
+    shopDetails: {
+      ...((existingDetails.shopDetails as Record<string, unknown>) || {}),
+      ...(updates.shop || {}),
+    },
+    receipts: {
+      ...((existingDetails.receipts as Record<string, unknown>) || {}),
+      ...(updates.receipts || {}),
+    },
+    reminders: {
+      ...((existingDetails.reminders as Record<string, unknown>) || {}),
+      ...(updates.reminders || {}),
+    },
+    language: {
+      ...((existingDetails.language as Record<string, unknown>) || {}),
+      ...(updates.language || {}),
+    },
+    notifications: {
+      ...((existingDetails.notifications as Record<string, unknown>) || {}),
+      ...(updates.notifications || {}),
+    },
+    payments: {
+      ...((existingDetails.payments as Record<string, unknown>) || {}),
+      ...(updates.payments || {}),
+    },
+    integrations: {
+      ...((existingDetails.integrations as Record<string, unknown>) || {}),
+      ...(updates.integrations || {}),
+    },
+  };
+
+  await prisma.shopSettings.update({
+    where: { shopId: shop.id },
+    data: {
+      name: updates.shop?.name?.trim() || undefined,
+      fullName: updates.shop?.fullName?.trim() || undefined,
+      phone: updates.shop?.phone?.trim() || undefined,
+      address: updates.shop?.address?.trim() || undefined,
+      tagline: updates.shop?.tagline?.trim() || undefined,
+      thermalFooterUrdu: updates.receipts?.thermalFooterUrdu?.trim() || undefined,
+      thermalPaperWidthMm: updates.receipts?.thermalPaperWidthMm || undefined,
+      paymentDetails: updatedDetails,
+    },
+  });
+
+  await createAuditLog({
+    shopId: shop.id,
+    actorId: user.id,
+    action: "UPDATE_SHOP_SETTINGS",
+    entityType: "SHOP_SETTINGS",
+    entityId: shop.id,
+    summary: `Updated full settings for shop ${shop.slug}`,
+    ipAddress: meta.ipAddress,
+  });
+
+  revalidatePath("/app/settings");
+  revalidatePath("/settings");
+  revalidatePath("/settings/shop");
+
+  return {
+    success: true,
+    message: "ترتیبات کامیابی سے محفوظ ہو گئیں (Settings saved successfully)",
+  };
+}
+

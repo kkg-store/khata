@@ -1,9 +1,5 @@
-import { BackupClient } from "./BackupClient";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "Encrypted Backup & Restore | KKGS Khata",
-};
-
-export default function BackupPage() {
-  return <BackupClient />;
+export default function SettingsBackupRedirectPage() {
+  redirect("/app/backup");
 }

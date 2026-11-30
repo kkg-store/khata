@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/db/prisma";
 import { requireCurrentShop } from "@/lib/ledger/context";
 import { revalidatePath } from "next/cache";
-import { AttendanceStatus, PaymentMethod, UserRole } from "@/generated/prisma/client";
+import { AttendanceStatus, PaymentMethod, UserRole, PermissionKey } from "@/generated/prisma/client";
 
 export async function getStaffMembersAction() {
   const { shop } = await requireCurrentShop();
@@ -340,3 +340,50 @@ export async function getStaffHistoryAction(userId: string) {
     })),
   };
 }
+
+export async function getRolePermissionsAction() {
+  const { shop } = await requireCurrentShop();
+
+  const permissions = await prisma.rolePermission.findMany({
+    where: { shopId: shop.id },
+  });
+
+  return permissions.map((p) => ({
+    id: p.id,
+    role: p.role,
+    permission: p.permission,
+    allowed: p.allowed,
+  }));
+}
+
+export async function saveStaffRolePermissionsAction(
+  overrides: Array<{ role: UserRole; permission: PermissionKey; allowed: boolean }>
+) {
+  const { shop } = await requireCurrentShop();
+
+  for (const item of overrides) {
+    await prisma.rolePermission.upsert({
+      where: {
+        shopId_role_permission: {
+          shopId: shop.id,
+          role: item.role,
+          permission: item.permission,
+        },
+      },
+      create: {
+        shopId: shop.id,
+        role: item.role,
+        permission: item.permission,
+        allowed: item.allowed,
+      },
+      update: {
+        allowed: item.allowed,
+      },
+    });
+  }
+
+  revalidatePath("/app/staff");
+  revalidatePath("/staff");
+  return { success: true, message: "اختیارات کامیابی سے محفوظ ہو گئے (Permissions saved successfully)" };
+}
+

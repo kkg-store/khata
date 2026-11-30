@@ -500,3 +500,241 @@ export async function updateChequeStatusAction(input: {
     return { success: true };
   });
 }
+
+export async function getRemindersFullDashboardAction() {
+  const { shop } = await requireCurrentShop();
+  const now = new Date();
+  const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+
+  const [
+    parties,
+    jobs,
+    rules,
+    templates,
+    channelConfig,
+    installmentPlans,
+    cheques,
+    settings,
+  ] = await Promise.all([
+    prisma.party.findMany({
+      where: {
+        shopId: shop.id,
+        balancePaisa: { gt: 0n },
+        isArchived: false,
+      },
+      include: {
+        transactions: {
+          where: { type: "UDHAAR_GIVEN", deletedAt: null },
+          orderBy: { transactionDate: "asc" },
+          take: 1,
+          select: { transactionDate: true },
+        },
+      },
+      orderBy: { balancePaisa: "desc" },
+    }),
+    prisma.reminderJob.findMany({
+      where: { shopId: shop.id },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+    prisma.reminderRule.findMany({
+      where: { shopId: shop.id },
+      orderBy: { offsetDays: "asc" },
+    }),
+    prisma.reminderTemplate.findMany({
+      where: { shopId: shop.id },
+    }),
+    prisma.reminderChannelConfig.findUnique({
+      where: { shopId: shop.id },
+    }),
+    prisma.installmentPlan.findMany({
+      where: { shopId: shop.id, status: "ACTIVE" },
+      include: {
+        party: { select: { id: true, name: true, khataNumber: true, phone: true } },
+        installments: { orderBy: { sequenceNumber: "asc" } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.cheque.findMany({
+      where: { shopId: shop.id, status: "PENDING" },
+      include: {
+        party: { select: { id: true, name: true, khataNumber: true, phone: true } },
+      },
+      orderBy: { clearanceDate: "asc" },
+    }),
+    prisma.shopSettings.findUnique({
+      where: { shopId: shop.id },
+    }),
+  ]);
+
+  const shopName = settings?.name ?? "KKGS";
+  const shopPhone = settings?.phone ?? "+92-300-0000000";
+
+  // Build ready-to-send WhatsApp queue (today & tomorrow)
+  const queue = parties.map((p) => {
+    const isPaused = p.pauseRemindersUntil && p.pauseRemindersUntil > now;
+    const refDate = p.transactions[0]?.transactionDate ?? p.createdAt;
+    const daysOverdue = Math.max(0, Math.floor((now.getTime() - refDate.getTime()) / (1000 * 60 * 60 * 24)));
+    const stage = getToneStageByOverdueDays(daysOverdue);
+    const template = REMINDER_TEMPLATES[stage].urdu;
+
+    const messageText = renderReminderMessage(template, {
+      customerName: p.urduName || p.name,
+      amountDuePaisa: p.balancePaisa,
+      dueDate: p.transactions[0]?.transactionDate,
+      shopName,
+      shopPhone,
+      khataNumber: p.khataNumber,
+    });
+
+    const phoneNum = p.whatsappPhone || p.phone;
+    const whatsappUrl = phoneNum ? buildWhatsAppUrl(phoneNum, messageText) : null;
+
+    // Is scheduled for today or tomorrow
+    const scheduledBucket: "TODAY" | "TOMORROW" = daysOverdue > 0 ? "TODAY" : "TOMORROW";
+
+    return {
+      partyId: p.id,
+      khataNumber: p.khataNumber,
+      name: p.name,
+      urduName: p.urduName,
+      phone: phoneNum,
+      balanceFormatted: formatPaisa(p.balancePaisa),
+      balancePaisa: p.balancePaisa.toString(),
+      daysOverdue,
+      stage,
+      messageText,
+      whatsappUrl,
+      isPaused: Boolean(isPaused),
+      pauseUntil: p.pauseRemindersUntil ? p.pauseRemindersUntil.toISOString() : null,
+      scheduledBucket,
+    };
+  });
+
+  // History mapping
+  const history = jobs.map((j) => ({
+    id: j.id,
+    partyId: j.partyId,
+    recipientName: j.recipientName,
+    recipientPhone: j.recipientPhone,
+    channel: j.channel,
+    stage: j.stage,
+    amountFormatted: formatPaisa(j.amountPaisa),
+    status: j.status,
+    sentAt: j.sentAt ? j.sentAt.toISOString() : null,
+    scheduledFor: j.scheduledFor.toISOString(),
+    skipReason: j.skipReason,
+    createdAt: j.createdAt.toISOString(),
+  }));
+
+  // Default rules if none seeded in DB
+  const defaultRules = [
+    { code: "DUE_TODAY", name: "Due Today Reminder", stage: "POLITE", offsetDays: 0, isEnabled: true },
+    { code: "OVERDUE_7", name: "7 Days Overdue (Friendly)", stage: "POLITE", offsetDays: 7, isEnabled: true },
+    { code: "OVERDUE_15", name: "15 Days Overdue (Standard)", stage: "FIRM", offsetDays: 15, isEnabled: true },
+    { code: "OVERDUE_30", name: "30+ Days Overdue (Final Notice)", stage: "FINAL", offsetDays: 30, isEnabled: true },
+  ];
+
+  return {
+    queue,
+    history,
+    rules: rules.length > 0 ? rules.map((r) => ({ id: r.id, code: r.code, name: r.name, stage: r.stage, offsetDays: r.offsetDays, isEnabled: r.isEnabled })) : defaultRules,
+    templates,
+    channelConfig: channelConfig || {
+      globalShopEnabled: true,
+      dryRunMode: false,
+      readyToSendQueueEnabled: true,
+      minGapHours: 24,
+      maxPerCustomerPerWeek: 3,
+    },
+    activeInstallmentPlans: installmentPlans.map((ip) => {
+      const paidPaisa = ip.totalAmountPaisa - ip.remainingPaisa;
+      return {
+        id: ip.id,
+        partyName: ip.party.name,
+        partyKhata: ip.party.khataNumber,
+        partyPhone: ip.party.phone,
+        totalFormatted: formatPaisa(ip.totalAmountPaisa),
+        remainingFormatted: formatPaisa(ip.remainingPaisa),
+        installmentCount: ip.installmentCount,
+        paidInstallments: ip.installments.filter((i) => i.status === "PAID").length,
+        installments: ip.installments.map((i) => ({
+          id: i.id,
+          sequenceNumber: i.sequenceNumber,
+          dueDate: i.dueDate.toISOString().slice(0, 10),
+          amountFormatted: formatPaisa(i.amountPaisa),
+          status: i.status,
+        })),
+      };
+    }),
+    pendingCheques: cheques.map((c) => {
+      const diffMs = c.clearanceDate.getTime() - now.getTime();
+      const daysUntil = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+      return {
+        id: c.id,
+        partyName: c.party.name,
+        partyKhata: c.party.khataNumber,
+        chequeNumber: c.chequeNumber,
+        bankName: c.bankName,
+        amountFormatted: formatPaisa(c.amountPaisa),
+        clearanceDate: c.clearanceDate.toISOString().slice(0, 10),
+        daysUntilClearance: daysUntil,
+        isApproaching: daysUntil <= 2 && daysUntil >= 0,
+      };
+    }),
+  };
+}
+
+export async function togglePauseAllAction(paused: boolean) {
+  const { shop } = await requireCurrentShop();
+
+  await prisma.reminderChannelConfig.upsert({
+    where: { shopId: shop.id },
+    create: {
+      shopId: shop.id,
+      globalShopEnabled: !paused,
+      readyToSendQueueEnabled: !paused,
+    },
+    update: {
+      globalShopEnabled: !paused,
+      readyToSendQueueEnabled: !paused,
+    },
+  });
+
+  revalidatePath("/reminders");
+  revalidatePath("/app/reminders");
+  return { ok: true, paused };
+}
+
+export async function skipPartyReminderAction(partyId: string, days = 7) {
+  const { shop } = await requireCurrentShop();
+  const pauseUntil = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+
+  await prisma.party.update({
+    where: { id: partyId, shopId: shop.id },
+    data: { pauseRemindersUntil: pauseUntil },
+  });
+
+  revalidatePath("/reminders");
+  revalidatePath("/app/reminders");
+  return { ok: true, pauseUntil: pauseUntil.toISOString() };
+}
+
+export async function updateReminderRuleAction(code: string, isEnabled: boolean) {
+  const { shop } = await requireCurrentShop();
+
+  const existing = await prisma.reminderRule.findFirst({
+    where: { shopId: shop.id, code },
+  });
+
+  if (existing) {
+    await prisma.reminderRule.update({
+      where: { id: existing.id },
+      data: { isEnabled },
+    });
+  }
+
+  revalidatePath("/reminders");
+  revalidatePath("/app/reminders");
+  return { ok: true };
+}

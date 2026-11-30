@@ -351,3 +351,70 @@ export async function getLowStockAndExpiryAlertsAction() {
 
   return { lowStock, expiring };
 }
+
+export async function recordPurchaseAction(data: {
+  productId: string;
+  supplierId?: string;
+  quantity: number;
+  costPaisa: number | string;
+  expiryDate?: string | null;
+}) {
+  const { user, shop } = await requireCurrentShop();
+  const quantityMilli = Math.round(data.quantity * 1000);
+  const costPaisa = BigInt(data.costPaisa);
+  const totalPaisa = costPaisa * BigInt(data.quantity);
+
+  return await prisma.$transaction(async (tx) => {
+    const updateData: {
+      currentStockMilli: { increment: number };
+      costPaisa: bigint;
+      expiryDate?: Date;
+    } = {
+      currentStockMilli: { increment: quantityMilli },
+      costPaisa,
+    };
+    if (data.expiryDate) {
+      updateData.expiryDate = new Date(data.expiryDate);
+    }
+    const product = await tx.product.update({
+      where: { id: data.productId, shopId: shop.id },
+      data: updateData,
+    });
+
+    if (data.supplierId) {
+      const party = await tx.party.findUnique({
+        where: { id: data.supplierId, shopId: shop.id },
+      });
+      if (party) {
+        await tx.purchaseBill.create({
+          data: {
+            shopId: shop.id,
+            partyId: party.id,
+            billNumber: `PB-${Date.now().toString().slice(-6)}`,
+            billDate: new Date(),
+            totalAmountPaisa: totalPaisa,
+            paidAmountPaisa: totalPaisa,
+            paymentMethod: PaymentMethod.CASH,
+            notes: "Direct stock purchase recorded from inventory",
+            items: {
+              create: [
+                {
+                  productId: data.productId,
+                  quantityMilli,
+                  unitCostPaisa: costPaisa,
+                  lineTotalPaisa: totalPaisa,
+                  expiryDate: data.expiryDate ? new Date(data.expiryDate) : null,
+                },
+              ],
+            },
+          },
+        });
+      }
+    }
+
+    revalidatePath("/inventory");
+    revalidatePath("/store");
+    revalidatePath("/pos");
+    return { success: true, product };
+  });
+}
