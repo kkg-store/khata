@@ -9,6 +9,23 @@ import { formatPaisa, pkrStringToPaisa } from "@/lib/money";
 import { createAuditLog } from "@/lib/ledger/audit";
 import { PaymentMethod, TransactionType } from "@/generated/prisma/enums";
 
+// Re-export modern feature actions for customer portal
+export {
+  confirmCustomerEntryAction,
+  disputeCustomerEntryAction,
+  submitCustomerPaymentProofAction,
+  submitCustomerPromiseAction,
+  placeCustomerOrderAction,
+  reportOrderProblemAction,
+  emailCustomerReceiptAction,
+  updateCustomerConsentSettingsAction,
+  inviteHouseholdMemberAction,
+  removeHouseholdMemberAction,
+  updateCustomerProfileAction,
+  requestCustomerDataDeletionAction,
+  submitCustomerHelpTicketAction,
+} from "@/features/customer/server/actions";
+
 export async function getCustomerOverviewAction(selectedPartyId?: string) {
   const ctx = await requireCustomerContext(selectedPartyId);
 
@@ -183,6 +200,8 @@ export async function confirmCustomerTransactionAction(transactionId: string) {
     data: { verifiedAt: new Date() },
   });
 
+  revalidatePath("/me");
+  revalidatePath("/me/ledger");
   revalidatePath("/customer");
   return { success: true };
 }
@@ -213,8 +232,9 @@ export async function raiseCustomerDisputeAction(input: {
     },
   });
 
+  revalidatePath("/me");
+  revalidatePath("/me/ledger");
   revalidatePath("/customer");
-  revalidatePath(`/parties/${ctx.activeParty.id}`);
   return { success: true };
 }
 
@@ -248,8 +268,9 @@ export async function submitCustomerPaymentAction(input: {
     },
   });
 
+  revalidatePath("/me");
+  revalidatePath("/me/pay");
   revalidatePath("/customer");
-  revalidatePath(`/parties/${ctx.activeParty.id}`);
 
   return {
     success: true,
@@ -298,6 +319,7 @@ export async function createCustomerLinkRequestAction(input: {
     },
   });
 
+  revalidatePath("/me");
   revalidatePath("/customer");
   return {
     success: true,
@@ -324,6 +346,8 @@ export async function updateCustomerConsentAction(input: {
     },
   });
 
+  revalidatePath("/me");
+  revalidatePath("/me/settings");
   revalidatePath("/customer");
   return { success: true };
 }
@@ -371,6 +395,7 @@ export async function resolveDisputeAction(input: {
     },
   });
 
+  revalidatePath("/me/ledger");
   revalidatePath("/customer");
   revalidatePath(`/parties/${tx.partyId}`);
   revalidatePath("/activity");
@@ -462,6 +487,8 @@ export async function approvePaymentSubmissionAction(input: {
       tx
     );
 
+    revalidatePath("/me");
+    revalidatePath("/me/pay");
     revalidatePath("/customer");
     revalidatePath(`/parties/${party.id}`);
     revalidatePath("/transactions");
@@ -479,7 +506,7 @@ export async function rejectPaymentSubmissionAction(input: {
   submissionId: string;
   reason: string;
 }) {
-  const { user, shop } = await requireCurrentShop();
+  const { shop } = await requireCurrentShop();
 
   const submission = await prisma.paymentSubmission.findUnique({
     where: { id: input.submissionId },
@@ -497,6 +524,7 @@ export async function rejectPaymentSubmissionAction(input: {
     },
   });
 
+  revalidatePath("/me/pay");
   revalidatePath("/customer");
   revalidatePath(`/parties/${submission.partyId}`);
 
