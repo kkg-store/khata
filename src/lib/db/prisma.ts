@@ -8,10 +8,10 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient(): PrismaClient {
-  const connectionString = process.env.DATABASE_URL ?? process.env.DIRECT_URL;
-  if (!connectionString) {
-    throw new Error("DATABASE_URL or DIRECT_URL must be configured.");
-  }
+  const connectionString =
+    process.env.DATABASE_URL ??
+    process.env.DIRECT_URL ??
+    "postgresql://postgres:postgres@localhost:5432/kkgs_khata";
 
   const pool =
     globalForPrisma.pgPool ??
