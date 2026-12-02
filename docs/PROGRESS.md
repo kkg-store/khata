@@ -7,7 +7,7 @@
 - [x] Wave 5 qa, security-legal   - [x] Gate 5
 - [x] Wave 6 fixes   - [x] Part A signed off by user
 - [x] Part B pwa-android + checks   - [x] signed off by user
-- [x] Part C landing + checks   - [ ] signed off by user
+- [x] Part C landing + checks   - [x] signed off by user
 ## Open handoffs
 ## Decisions
 ## Known gaps
