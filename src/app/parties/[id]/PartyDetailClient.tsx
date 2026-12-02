@@ -624,6 +624,7 @@ export function PartyDetailClient({
                       setActiveModal("DELETE_TX");
                     }}
                     title="اندراج خارج کریں (Delete)"
+                    aria-label="اندراج خارج کریں (Delete entry)"
                     className="p-1.5 rounded-lg text-muted-foreground/60 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition shrink-0"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -657,6 +658,7 @@ export function PartyDetailClient({
               <button
                 type="button"
                 onClick={closeModal}
+                aria-label="بند کریں (Close)"
                 className="p-1 rounded-lg text-muted-foreground hover:text-foreground"
               >
                 <X className="h-5 w-5" />
@@ -856,6 +858,7 @@ export function PartyDetailClient({
               <button
                 type="button"
                 onClick={closeModal}
+                aria-label="بند کریں (Close)"
                 className="p-1 rounded-lg text-muted-foreground hover:text-foreground"
               >
                 <X className="h-5 w-5" />
@@ -932,6 +935,7 @@ export function PartyDetailClient({
               <button
                 type="button"
                 onClick={closeModal}
+                aria-label="بند کریں (Close)"
                 className="p-1 rounded-lg text-muted-foreground hover:text-foreground"
               >
                 <X className="h-5 w-5" />
@@ -1025,6 +1029,7 @@ export function PartyDetailClient({
               <button
                 type="button"
                 onClick={closeModal}
+                aria-label="بند کریں (Close)"
                 className="p-1 rounded-lg text-muted-foreground hover:text-foreground"
               >
                 <X className="h-5 w-5" />
@@ -1089,6 +1094,7 @@ export function PartyDetailClient({
               <button
                 type="button"
                 onClick={closeModal}
+                aria-label="بند کریں (Close)"
                 className="p-1 rounded-lg text-muted-foreground hover:text-foreground"
               >
                 <X className="h-5 w-5" />

@@ -354,7 +354,14 @@ export function RemindersClient({ data, parties, wallets, lang }: RemindersClien
             <CheckCircle2 className="h-4 w-4" />
             <span>{feedbackMsg}</span>
           </div>
-          <button onClick={() => setFeedbackMsg(null)}>✕</button>
+          <button
+            type="button"
+            onClick={() => setFeedbackMsg(null)}
+            aria-label="بند کریں (Dismiss)"
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground transition"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
       )}
 

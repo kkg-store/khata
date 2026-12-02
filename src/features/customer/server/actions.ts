@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
+import { checkRateLimit } from "@/lib/security/ratelimit";
 import { getCustomerPartyContext } from "./queries";
 import { formatPaisa } from "@/lib/money";
 import { PaymentMethod, DeliveryType, OrderStatus } from "@/generated/prisma/client";
@@ -51,7 +52,12 @@ const DisputeInputSchema = z.object({
 });
 
 export async function disputeCustomerEntryAction(rawInput: unknown) {
-  const { party } = await requireActiveCustomerParty();
+  const { party, user } = await requireActiveCustomerParty();
+  const limit = await checkRateLimit("customer_submission", user.id, 15, 60);
+  if (!limit.allowed) {
+    throw new Error("Too many submissions. Please wait a minute before trying again.");
+  }
+
   const input = DisputeInputSchema.parse(rawInput);
 
   const tx = await prisma.transaction.findUnique({
@@ -90,6 +96,11 @@ const PaymentProofInputSchema = z.object({
 
 export async function submitCustomerPaymentProofAction(rawInput: unknown) {
   const { party, user } = await requireActiveCustomerParty();
+  const limit = await checkRateLimit("customer_submission", user.id, 15, 60);
+  if (!limit.allowed) {
+    throw new Error("Too many submissions. Please wait a minute before trying again.");
+  }
+
   const input = PaymentProofInputSchema.parse(rawInput);
 
   const submission = await prisma.paymentSubmission.create({
@@ -126,7 +137,12 @@ const PromiseInputSchema = z.object({
 });
 
 export async function submitCustomerPromiseAction(rawInput: unknown) {
-  const { party } = await requireActiveCustomerParty();
+  const { party, user } = await requireActiveCustomerParty();
+  const limit = await checkRateLimit("customer_submission", user.id, 15, 60);
+  if (!limit.allowed) {
+    throw new Error("Too many submissions. Please wait a minute before trying again.");
+  }
+
   const input = PromiseInputSchema.parse(rawInput);
 
   const dateObj = new Date(input.promiseDate);
@@ -171,6 +187,11 @@ const OrderInputSchema = z.object({
 
 export async function placeCustomerOrderAction(rawInput: unknown) {
   const { party, user } = await requireActiveCustomerParty();
+  const limit = await checkRateLimit("customer_submission", user.id, 15, 60);
+  if (!limit.allowed) {
+    throw new Error("Too many submissions. Please wait a minute before trying again.");
+  }
+
   const input = OrderInputSchema.parse(rawInput);
 
   // Generate sequential or unique order number
@@ -232,6 +253,9 @@ export async function placeCustomerOrderAction(rawInput: unknown) {
     totalFormatted: formatPaisa(totalPaisa),
   };
 }
+
+// Alias for createCustomerOrderAction contract compatibility
+export const createCustomerOrderAction = placeCustomerOrderAction;
 
 // -------------------------------------------------------------
 // 6. Report Order Problem

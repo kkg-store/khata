@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db/prisma";
 import { requireCurrentShop } from "@/lib/ledger/context";
+import { requireShopMember } from "@/server/authz";
 import { revalidatePath } from "next/cache";
 import { AttendanceStatus, PaymentMethod, UserRole, PermissionKey } from "@/generated/prisma/client";
 
@@ -82,7 +83,7 @@ export async function addStaffMemberAction(data: {
   role: UserRole;
   baseSalaryPaisa: number | string;
 }) {
-  const { user: currentUser, shop } = await requireCurrentShop();
+  const { user: currentUser, shop } = await requireShopMember(undefined, "MANAGE_STAFF");
 
   // Check if user with this email or phone exists
   let targetUser = await prisma.user.findFirst({
@@ -126,8 +127,60 @@ export async function addStaffMemberAction(data: {
     },
   });
 
+  revalidatePath("/app/staff");
   revalidatePath("/staff");
   return { success: true, memberId: member.id, userId: targetUser.id };
+}
+
+export async function updateStaffAction(data: {
+  memberId: string;
+  name?: string;
+  phone?: string;
+  email?: string;
+  role?: UserRole;
+  baseSalaryPaisa?: number | string;
+  isActive?: boolean;
+}) {
+  const { user: currentUser, shop } = await requireShopMember(undefined, "MANAGE_STAFF");
+
+  const member = await prisma.shopMember.findUnique({
+    where: { id: data.memberId },
+    include: { user: true },
+  });
+
+  if (!member || member.shopId !== shop.id) {
+    throw new Error("Staff member not found in this shop");
+  }
+
+  const updateMemberData: {
+    role?: UserRole;
+    baseSalaryPaisa?: bigint;
+    isActive?: boolean;
+  } = {};
+
+  if (data.role) updateMemberData.role = data.role;
+  if (data.baseSalaryPaisa !== undefined) updateMemberData.baseSalaryPaisa = BigInt(data.baseSalaryPaisa);
+  if (data.isActive !== undefined) updateMemberData.isActive = data.isActive;
+
+  const updatedMember = await prisma.shopMember.update({
+    where: { id: data.memberId },
+    data: updateMemberData,
+  });
+
+  if (data.name || data.phone || data.email) {
+    await prisma.user.update({
+      where: { id: member.userId },
+      data: {
+        ...(data.name ? { name: data.name.trim() } : {}),
+        ...(data.phone ? { phone: data.phone.trim() } : {}),
+        ...(data.email ? { email: data.email.toLowerCase().trim() } : {}),
+      },
+    });
+  }
+
+  revalidatePath("/app/staff");
+  revalidatePath("/staff");
+  return { success: true, memberId: updatedMember.id, userId: member.userId };
 }
 
 export async function recordStaffAttendanceAction(data: {
@@ -359,7 +412,7 @@ export async function getRolePermissionsAction() {
 export async function saveStaffRolePermissionsAction(
   overrides: Array<{ role: UserRole; permission: PermissionKey; allowed: boolean }>
 ) {
-  const { shop } = await requireCurrentShop();
+  const { shop } = await requireShopMember(undefined, "MANAGE_STAFF");
 
   for (const item of overrides) {
     await prisma.rolePermission.upsert({

@@ -5,7 +5,7 @@
 - [x] Wave 3 owner-pages-a, owner-pages-b, owner-pages-c   - [x] Gate 3
 - [x] Wave 4 customer-portal, admin-portal   - [x] Gate 4
 - [x] Wave 5 qa, security-legal   - [x] Gate 5
-- [ ] Wave 6 fixes   - [ ] Part A signed off by user
+- [x] Wave 6 fixes   - [ ] Part A signed off by user
 - [ ] Part B pwa-android + checks   - [ ] signed off by user
 - [ ] Part C landing + checks   - [ ] signed off by user
 ## Open handoffs

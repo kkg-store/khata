@@ -64,11 +64,13 @@ export async function getCustomerPartyContext() {
     },
   });
 
-  // If not directly linked by userId, try auto-linking by phone if exists
-  if (!party && cleanPhone && cleanPhone.length >= 7) {
+  // If not directly linked by userId, only auto-link if phone is strictly verified
+  // and matches exact normalized phone (FINDING-HIGH-04). Otherwise, requires explicit shopkeeper linking.
+  const isPhoneVerified = (user as unknown as { phoneVerified?: boolean }).phoneVerified === true;
+  if (!party && cleanPhone && isPhoneVerified) {
     const matchedParty = await prisma.party.findFirst({
       where: {
-        phone: { contains: cleanPhone },
+        phone: cleanPhone,
         deletedAt: null,
       },
       include: {

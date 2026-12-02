@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db/prisma";
 import { requireCurrentShop } from "@/lib/ledger/context";
+import { requireShopMember } from "@/server/authz";
 import {
   BackupPayload,
   encryptBackupPayload,
@@ -78,7 +79,7 @@ export async function getBackupOverviewAction(): Promise<BackupOverview> {
 }
 
 export async function exportShopBackupAction() {
-  const { user, shop } = await requireCurrentShop();
+  const { user, shop } = await requireShopMember(undefined, ["OWNER"]);
   const meta = await getRequestMeta();
 
   const [settings, parties, transactions, products, categories, wallets] =
@@ -101,7 +102,7 @@ export async function exportShopBackupAction() {
     );
   };
 
-  const shopName = shop.settings?.name || "KKGS";
+  const shopName = settings?.name || shop.slug || "KKGS";
 
   const payload: BackupPayload = {
     version: "1.0",
@@ -169,7 +170,7 @@ export async function restoreShopBackupAction(encryptedBase64: string): Promise<
   message: string;
   details?: { parties: number; transactions: number; products: number };
 }> {
-  const { user, shop } = await requireCurrentShop();
+  const { user, shop } = await requireShopMember(undefined, ["OWNER"]);
   const meta = await getRequestMeta();
 
   let payload: BackupPayload;
@@ -213,7 +214,7 @@ export async function toggleGoogleDriveSyncAction(connect: boolean): Promise<{
   connected: boolean;
   lastSyncedAt: string;
 }> {
-  const { user, shop } = await requireCurrentShop();
+  const { user, shop } = await requireShopMember(undefined, ["OWNER"]);
   const meta = await getRequestMeta();
 
   const current = await prisma.shopSettings.findUnique({

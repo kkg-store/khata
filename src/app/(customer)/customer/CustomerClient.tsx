@@ -286,7 +286,7 @@ export function CustomerClient({
               <span>{linkSuccessMsg}</span>
             </div>
           ) : (
-            <form onSubmit={handleLinkSubmit} className="max-w-sm mx-auto space-y-3 text-right">
+            <form onSubmit={handleLinkSubmit} className="max-w-sm mx-auto space-y-3 text-end">
               <div>
                 <label className="text-xs font-bold text-muted-foreground block mb-1">
                   موبائل نمبر (Mobile Phone):
@@ -440,13 +440,13 @@ export function CustomerClient({
 
               {/* Search bar */}
               <div className="relative w-full sm:w-64">
-                <Search className="h-4 w-4 text-muted-foreground absolute right-3 top-3" />
+                <Search className="h-4 w-4 text-muted-foreground absolute end-3 top-3" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="کھاتے میں تلاش کریں..."
-                  className="w-full h-10 pr-9 pl-3 rounded-xl border border-border bg-background text-xs"
+                  className="w-full h-10 pe-9 ps-3 rounded-xl border border-border bg-background text-xs"
                 />
               </div>
             </div>
@@ -518,7 +518,7 @@ export function CustomerClient({
 
                       {/* Right: Amounts & Verification Buttons */}
                       <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
-                        <div className="text-left sm:text-right">
+                        <div className="text-start sm:text-end">
                           <p
                             className={`text-base font-black font-mono ${
                               isUdhaar
@@ -567,7 +567,7 @@ export function CustomerClient({
       {/* Pay Modal */}
       {showPayModal && data.activeParty && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-card border border-border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in-95 text-right">
+          <div className="bg-card border border-border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in-95 text-end">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h3 className="font-bold text-base flex items-center gap-2">
                 <CreditCard className="h-5 w-5 text-emerald-600" />
@@ -679,7 +679,7 @@ export function CustomerClient({
       {/* Dispute Modal */}
       {disputeTxId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-card border border-border rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 text-right">
+          <div className="bg-card border border-border rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 text-end">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h3 className="font-bold text-base flex items-center gap-2 text-amber-600">
                 <AlertTriangle className="h-5 w-5" />

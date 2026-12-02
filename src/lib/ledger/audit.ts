@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
 import { formatPaisa } from "@/lib/money";
 import { reverseTransactionEffect } from "./calculations";
+import { createAuditChainEntry } from "@/server/audit";
 import type { Prisma } from "@/generated/prisma/client";
 
 export interface LogAuditParams {
@@ -19,15 +20,14 @@ export interface LogAuditParams {
 }
 
 /**
- * Records an immutable audit log entry.
+ * Records an immutable audit log entry chained via SHA-256 Merkle hashes.
  */
 export async function createAuditLog(
   params: LogAuditParams,
   tx?: Prisma.TransactionClient
 ) {
-  const db = tx ?? prisma;
-  return db.auditLog.create({
-    data: {
+  return createAuditChainEntry(
+    {
       shopId: params.shopId,
       actorId: params.actorId,
       action: params.action,
@@ -35,13 +35,14 @@ export async function createAuditLog(
       entityId: params.entityId,
       partyId: params.partyId,
       summary: params.summary,
-      beforeJson: (params.beforeJson ?? {}) as Prisma.InputJsonValue,
-      afterJson: (params.afterJson ?? {}) as Prisma.InputJsonValue,
-      isSuspicious: params.isSuspicious ?? false,
+      beforeJson: params.beforeJson,
+      afterJson: params.afterJson,
+      isSuspicious: params.isSuspicious,
       suspiciousReason: params.suspiciousReason,
       ipAddress: params.ipAddress,
     },
-  });
+    tx
+  );
 }
 
 /**
@@ -125,8 +126,8 @@ export async function undoAuditEntry(params: {
           }
         }
 
-        await tx.auditLog.create({
-          data: {
+        await createAuditLog(
+          {
             shopId,
             actorId,
             action: `UNDO_${log.action}`,
@@ -136,7 +137,8 @@ export async function undoAuditEntry(params: {
             summary: `Undid transaction ${targetTx.type} of ${formatPaisa(targetTx.amountPaisa)}`,
             beforeJson: { originalAuditId: auditLogId },
           },
-        });
+          tx
+        );
 
         return {
           success: true,
@@ -179,8 +181,8 @@ export async function undoAuditEntry(params: {
           data: { balancePaisa: newBalance },
         });
 
-        await tx.auditLog.create({
-          data: {
+        await createAuditLog(
+          {
             shopId,
             actorId,
             action: `UNDO_${log.action}`,
@@ -190,7 +192,8 @@ export async function undoAuditEntry(params: {
             summary: `Restored soft-deleted transaction ${formatPaisa(targetTx.amountPaisa)}`,
             beforeJson: { originalAuditId: auditLogId },
           },
-        });
+          tx
+        );
 
         return {
           success: true,
@@ -217,8 +220,8 @@ export async function undoAuditEntry(params: {
         },
       });
 
-      await tx.auditLog.create({
-        data: {
+      await createAuditLog(
+        {
           shopId,
           actorId,
           action: `UNDO_${log.action}`,
@@ -228,7 +231,8 @@ export async function undoAuditEntry(params: {
           summary: `Reverted party changes from audit log #${auditLogId}`,
           beforeJson: { originalAuditId: auditLogId },
         },
-      });
+        tx
+      );
 
       return {
         success: true,

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db/prisma";
 import { requireCustomerContext } from "@/lib/auth/customer-guard";
 import { requireRole } from "@/lib/auth/guards";
 import { requireCurrentShop } from "@/lib/ledger/context";
+import { requireShopMember } from "@/server/authz";
 import { formatPaisa, pkrStringToPaisa } from "@/lib/money";
 import { createAuditLog } from "@/lib/ledger/audit";
 import { PaymentMethod, TransactionType } from "@/generated/prisma/enums";
@@ -407,7 +408,7 @@ export async function approvePaymentSubmissionAction(input: {
   submissionId: string;
   walletAccountId?: string;
 }) {
-  const { user, shop } = await requireCurrentShop();
+  const { user, shop } = await requireShopMember(undefined, "CREATE_ENTRIES");
 
   const submission = await prisma.paymentSubmission.findUnique({
     where: { id: input.submissionId },
@@ -506,7 +507,7 @@ export async function rejectPaymentSubmissionAction(input: {
   submissionId: string;
   reason: string;
 }) {
-  const { shop } = await requireCurrentShop();
+  const { shop } = await requireShopMember(undefined, "CREATE_ENTRIES");
 
   const submission = await prisma.paymentSubmission.findUnique({
     where: { id: input.submissionId },

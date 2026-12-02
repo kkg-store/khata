@@ -46,15 +46,24 @@ export async function createPosSaleAction(input: CreatePosSaleFormInput) {
     throw new Error("Cart cannot be empty");
   }
 
-  const cartItems: CartLineItem[] = input.items.map((i) => ({
-    name: i.name.trim(),
-    urduName: i.urduName?.trim() || null,
-    quantityMilli: i.quantityMilli,
-    unit: i.unit,
-    ratePaisa: pkrStringToPaisa(i.ratePkr),
-  }));
+  const cartItems: CartLineItem[] = input.items.map((i) => {
+    const ratePaisa = pkrStringToPaisa(i.ratePkr);
+    if (ratePaisa <= 0n) {
+      throw new Error("Rate must be positive");
+    }
+    return {
+      name: i.name.trim(),
+      urduName: i.urduName?.trim() || null,
+      quantityMilli: i.quantityMilli,
+      unit: i.unit,
+      ratePaisa,
+    };
+  });
 
   const discountPaisa = input.discountPkr ? pkrStringToPaisa(input.discountPkr) : 0n;
+  if (discountPaisa < 0n) {
+    throw new Error("Discount cannot be negative");
+  }
   const { subtotalPaisa, totalPaisa } = computePosCartTotals(cartItems, discountPaisa);
 
   const amountPaidPaisa = pkrStringToPaisa(input.amountPaidPkr);
@@ -217,6 +226,9 @@ export async function createSaleReturnAction(input: {
   let totalRefundPaisa = 0n;
   const itemsData = input.items.map((i) => {
     const ratePaisa = pkrStringToPaisa(i.ratePkr);
+    if (ratePaisa <= 0n) {
+      throw new Error("Rate must be positive");
+    }
     const lineRefund = (BigInt(i.quantityMilli) * ratePaisa + 500n) / 1000n;
     totalRefundPaisa += lineRefund;
     return {

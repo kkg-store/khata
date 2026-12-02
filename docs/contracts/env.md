@@ -25,11 +25,11 @@ All runtime configuration is validated via a centralized Zod schema at applicati
 | `AUTH_GOOGLE_SECRET` | Optional | Server | `...` | Google OAuth Client Secret. |
 | **Bootstrap Super Admin** | | | | |
 | `SUPER_ADMIN_EMAIL` | Yes | Server | `notabdullahtechs@gmail.com` | Root system operator email for initial database seeding. |
-| `SUPER_ADMIN_PASSWORD` | Yes | Server | `...` | Initial password for the super administrator account. |
+| `SUPER_ADMIN_PASSWORD` | Yes | Server | `replace-with-secure-32-char-random-password` | Initial password for the super administrator account. |
 | `SUPER_ADMIN_NAME` | Yes | Server | `KKGS Super Admin` | Display name of the initial platform operator. |
 | **Bootstrap Owner Seed** | | | | |
 | `SEED_OWNER_EMAIL` | Optional | Server | `kkgstore.official@gmail.com` | Pre-configured store owner email for development/staging seed. |
-| `SEED_OWNER_PASSWORD` | Optional | Server | `...` | Store owner initial seed password. |
+| `SEED_OWNER_PASSWORD` | Optional | Server | `replace-with-secure-32-char-random-password` | Store owner initial seed password. |
 | `SEED_OWNER_NAME` | Optional | Server | `Kamran (KKGS Owner)` | Store owner display name. |
 | **Email Transports** | | | | |
 | `EMAIL_PROVIDER` | Yes | Server | `resend` (or `smtp`, `console`) | Active outbound email driver. |

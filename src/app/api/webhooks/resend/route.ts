@@ -56,24 +56,29 @@ export function verifySvixSignature(
 export async function POST(req: NextRequest) {
   const secret = process.env.RESEND_WEBHOOK_SECRET;
 
+  if (!secret) {
+    console.error("CRITICAL: RESEND_WEBHOOK_SECRET is not configured");
+    return NextResponse.json(
+      { error: "Webhook verification unavailable" },
+      { status: 500 }
+    );
+  }
+
   const rawBody = await req.text();
   const svixId = req.headers.get("svix-id");
   const svixTimestamp = req.headers.get("svix-timestamp");
   const svixSignature = req.headers.get("svix-signature");
 
-  // If webhook secret is configured, strictly enforce verification
-  if (secret) {
-    const isValid = verifySvixSignature(
-      rawBody,
-      { id: svixId, timestamp: svixTimestamp, signature: svixSignature },
-      secret
+  const isValid = verifySvixSignature(
+    rawBody,
+    { id: svixId, timestamp: svixTimestamp, signature: svixSignature },
+    secret
+  );
+  if (!isValid) {
+    return NextResponse.json(
+      { error: "INVALID_SIGNATURE: Svix cryptographic check failed" },
+      { status: 401 }
     );
-    if (!isValid) {
-      return NextResponse.json(
-        { error: "INVALID_SIGNATURE: Svix cryptographic check failed" },
-        { status: 401 }
-      );
-    }
   }
 
   let event: any;

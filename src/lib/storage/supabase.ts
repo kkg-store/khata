@@ -15,16 +15,64 @@ export interface UploadResult {
   error?: string;
 }
 
-/**
- * Upload a file buffer / Uint8Array / Blob to Supabase Storage.
- */
-export async function uploadToSupabaseStorage(params: {
+export interface UploadParams {
   bucket?: string;
   folder?: string;
   fileName: string;
   buffer: Buffer | Uint8Array;
   contentType: string;
-}): Promise<UploadResult> {
+  isPublic?: boolean;
+  expiresIn?: number;
+}
+
+/**
+ * Generate a time-bounded signed URL (default 15 minutes = 900 seconds) for private attachments.
+ */
+export async function createSignedUrl(
+  filePath: string,
+  expiresInSeconds = 900,
+  bucket = DEFAULT_BUCKET
+): Promise<string> {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
+    return `/uploads/${filePath}`;
+  }
+
+  const cleanBaseUrl = SUPABASE_URL.replace(/\/$/, "");
+  const signUrl = `${cleanBaseUrl}/storage/v1/object/sign/${bucket}/${filePath}`;
+
+  const res = await fetch(signUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+      apikey: SUPABASE_SERVICE_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ expiresIn: expiresInSeconds }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Failed to generate signed URL (${res.status}): ${errText}`);
+  }
+
+  const data = await res.json();
+  const signedPath = data.signedURL || data.signedUrl || data.url;
+  if (!signedPath) {
+    throw new Error("Supabase signed URL response missing signedURL field");
+  }
+
+  return signedPath.startsWith("http")
+    ? signedPath
+    : `${cleanBaseUrl}${signedPath.startsWith("/") ? "" : "/"}${signedPath}`;
+}
+
+/**
+ * Upload a file buffer / Uint8Array / Blob to Supabase Storage.
+ * Generates signed URLs for private financial attachments by default.
+ */
+export async function uploadToSupabaseStorage(
+  params: UploadParams
+): Promise<UploadResult> {
   const bucket = params.bucket || DEFAULT_BUCKET;
   const folder = params.folder ? `${params.folder.replace(/^\/|\/$/g, "")}/` : "";
   const cleanFileName = params.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -59,11 +107,16 @@ export async function uploadToSupabaseStorage(params: {
       throw new Error(`Supabase upload failed (${res.status}): ${errText}`);
     }
 
-    const publicUrl = `${cleanBaseUrl}/storage/v1/object/public/${bucket}/${filePath}`;
+    let fileUrl: string;
+    if (params.isPublic) {
+      fileUrl = `${cleanBaseUrl}/storage/v1/object/public/${bucket}/${filePath}`;
+    } else {
+      fileUrl = await createSignedUrl(filePath, params.expiresIn ?? 900, bucket);
+    }
 
     return {
       success: true,
-      url: publicUrl,
+      url: fileUrl,
       key: filePath,
     };
   } catch (err: unknown) {

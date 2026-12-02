@@ -245,6 +245,8 @@ export async function proxy(request: NextRequest) {
   if (role === "CUSTOMER") {
     const allowed =
       pathname.startsWith("/customer") ||
+      pathname === "/me" ||
+      pathname.startsWith("/me/") ||
       pathname.startsWith("/api/customer") ||
       pathname.startsWith("/settings/security") ||
       pathname.startsWith("/link");

@@ -5,40 +5,57 @@ import { prisma } from "@/lib/db/prisma";
 import type { UserRole } from "@/generated/prisma/client";
 
 export async function getRequestMeta() {
-  const hdrs = await headers();
-  return {
-    ipAddress: hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1",
-    userAgent: hdrs.get("user-agent") || "Unknown",
-  };
+  try {
+    const hdrs = await headers();
+    return {
+      ipAddress: hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1",
+      userAgent: hdrs.get("user-agent") || "Unknown",
+    };
+  } catch {
+    return {
+      ipAddress: "127.0.0.1",
+      userAgent: "Unknown",
+    };
+  }
 }
 
 export async function getAuthenticatedSessionOrNull() {
-  const session = await auth();
-  if (!session?.user?.id || !session.user.dbSessionId) return null;
+  try {
+    try {
+      await headers();
+    } catch {
+      return null;
+    }
 
-  const [dbUser, dbSession] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: session.user.id },
-      include: { totpSecret: true },
-    }),
-    prisma.session.findUnique({
-      where: { id: session.user.dbSessionId },
-    }),
-  ]);
+    const session = await auth();
+    if (!session?.user?.id || !session.user.dbSessionId) return null;
 
-  if (
-    !dbUser ||
-    dbUser.isSuspended ||
-    dbUser.deletedAt ||
-    !dbSession ||
-    dbSession.revokedAt ||
-    dbSession.expires <= new Date() ||
-    dbUser.tokenVersion !== session.user.tokenVersion
-  ) {
+    const [dbUser, dbSession] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: session.user.id },
+        include: { totpSecret: true },
+      }),
+      prisma.session.findUnique({
+        where: { id: session.user.dbSessionId },
+      }),
+    ]);
+
+    if (
+      !dbUser ||
+      dbUser.isSuspended ||
+      dbUser.deletedAt ||
+      !dbSession ||
+      dbSession.revokedAt ||
+      dbSession.expires <= new Date() ||
+      dbUser.tokenVersion !== session.user.tokenVersion
+    ) {
+      return null;
+    }
+
+    return { session, dbUser, dbSession };
+  } catch {
     return null;
   }
-
-  return { session, dbUser, dbSession };
 }
 
 export async function currentUser() {

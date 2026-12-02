@@ -189,7 +189,12 @@ export function VoiceKhataModal({ isOpen, onClose, parties = [] }: VoiceKhataMod
               اردو آواز اسسٹنٹ (AI Voice Khata)
             </span>
           </div>
-          <button onClick={handleModalClose} className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600">
+          <button
+            type="button"
+            onClick={handleModalClose}
+            aria-label="بند کریں (Close)"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-lg text-zinc-400 hover:text-zinc-600 transition"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>

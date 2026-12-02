@@ -38,7 +38,7 @@ import {
 import { prisma } from "../src/lib/db/prisma";
 
 // Ensure tests run in test environment
-process.env.NODE_ENV = "test";
+(process.env as Record<string, string | undefined>).NODE_ENV = "test";
 
 // Helper to run functions with empty request headers (unauthenticated context)
 function runUnauth<T>(fn: () => Promise<T>): Promise<T> {

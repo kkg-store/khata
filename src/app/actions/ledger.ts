@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { requireCurrentShop } from "@/lib/ledger/context";
+import { requireShopMember } from "@/server/authz";
 import {
   calculateNewBalance,
   reverseTransactionEffect,
@@ -40,7 +41,7 @@ export interface CreateTransactionFormInput {
 }
 
 export async function createTransactionAction(input: CreateTransactionFormInput) {
-  const { user, shop } = await requireCurrentShop();
+  const { user, shop } = await requireShopMember(undefined, "CREATE_ENTRIES");
   const meta = await getRequestMeta();
 
   const amountPaisa = pkrStringToPaisa(input.amountPkr);
@@ -49,6 +50,9 @@ export async function createTransactionAction(input: CreateTransactionFormInput)
   }
 
   const ratePaisa = input.ratePkr ? pkrStringToPaisa(input.ratePkr) : null;
+  if (ratePaisa !== null && ratePaisa <= 0n) {
+    throw new Error("Rate must be positive");
+  }
   const txDate = input.transactionDate ? new Date(input.transactionDate) : new Date();
   const dueDate = input.dueDate ? new Date(input.dueDate) : null;
 

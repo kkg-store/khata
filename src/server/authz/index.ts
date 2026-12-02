@@ -253,29 +253,7 @@ export async function resolveUserShop(
     return { shop: membership.shop, member: membership };
   }
 
-  // Default first active shop
-  const defaultShop = await prisma.shop.findFirst({
-    where: { isActive: true },
-  });
-
-  if (defaultShop) {
-    let member = await prisma.shopMember.findUnique({
-      where: { shopId_userId: { shopId: defaultShop.id, userId } },
-    });
-    if (!member) {
-      member = await prisma.shopMember.create({
-        data: {
-          shopId: defaultShop.id,
-          userId,
-          role: "STAFF",
-          isActive: true,
-        },
-      });
-    }
-    return { shop: defaultShop, member };
-  }
-
-  throw new ForbiddenError("No active shop found for your account");
+  throw new ForbiddenError("No authorized shop membership found for your account");
 }
 
 /**
