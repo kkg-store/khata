@@ -16,7 +16,7 @@ import {
   CreditCard,
   Phone,
 } from "lucide-react";
-import { AttendanceStatus, UserRole } from "@/generated/prisma/client";
+import { AttendanceStatus, UserRole } from "@/generated/prisma/enums";
 
 interface StaffMemberItem {
   memberId: string;

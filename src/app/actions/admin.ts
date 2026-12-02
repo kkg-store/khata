@@ -11,6 +11,7 @@ import {
   GENESIS_ADMIN_HASH,
 } from "@/features/admin/audit/audit-helper";
 import { getBrokenLinksReport } from "@/server/monitoring/broken-links";
+import { maskEmail, maskPhone } from "@/features/admin/shared/masking";
 
 // =============================================================================
 // SEED HELPERS
@@ -94,23 +95,6 @@ async function ensureDefaultFlags() {
       update: {},
     });
   }
-}
-
-// Helper to mask PII
-export function maskEmail(email: string): string {
-  if (!email || !email.includes("@")) return "***@***.***";
-  const [local, domain] = email.split("@");
-  const visible = local.length > 2 ? local.slice(0, 2) : local.slice(0, 1);
-  return `${visible}***@${domain}`;
-}
-
-export function maskPhone(phone?: string | null): string {
-  if (!phone) return "—";
-  const cleaned = phone.replace(/[\s-]/g, "");
-  if (cleaned.length <= 4) return "****";
-  const prefix = cleaned.slice(0, 4);
-  const suffix = cleaned.slice(-2);
-  return `${prefix} *** **${suffix}`;
 }
 
 // =============================================================================
@@ -479,7 +463,7 @@ export async function getUserDetailsAction(userId: string) {
   };
 }
 
-export const RevealUserPiiInputSchema = z.object({
+const RevealUserPiiInputSchema = z.object({
   userId: z.string(),
   reason: z.string().min(10, "A valid reason of at least 10 characters is required"),
 });
@@ -1170,7 +1154,7 @@ export async function discardDeadLetterJobAction(input: {
   return { success: true, status: updated.status };
 }
 
-export const ToggleGlobalKillSwitchInputSchema = z.object({
+const ToggleGlobalKillSwitchInputSchema = z.object({
   enabled: z.boolean(),
   reason: z.string().min(10, "A valid reason of at least 10 characters is required"),
 });

@@ -18,7 +18,7 @@ import {
   Edit2,
   Barcode,
 } from "lucide-react";
-import { ItemUnit } from "@/generated/prisma/client";
+import { ItemUnit } from "@/generated/prisma/enums";
 
 interface InventoryClientProps {
   initialData: {

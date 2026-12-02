@@ -1,4 +1,4 @@
-import { TransactionType } from "@/generated/prisma/client";
+import { TransactionType } from "@/generated/prisma/enums";
 import { rupeesToUrduWords as rawRupeesToUrduWords } from "@/lib/money-urdu";
 import { paisaToRomanUrduWords as rawPaisaToRomanUrduWords } from "@/lib/urdu-words";
 

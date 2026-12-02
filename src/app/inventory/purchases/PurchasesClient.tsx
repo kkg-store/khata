@@ -16,7 +16,7 @@ import {
   Clock,
   User,
 } from "lucide-react";
-import { PaymentMethod } from "@/generated/prisma/client";
+import { PaymentMethod } from "@/generated/prisma/enums";
 
 interface PurchasesClientProps {
   products: InventoryProductDto[];

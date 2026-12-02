@@ -1,4 +1,4 @@
-import { PartyType, TransactionType } from "@/generated/prisma/client";
+import { PartyType, TransactionType } from "@/generated/prisma/enums";
 import { formatPaisa } from "@/lib/money";
 import type { PartyBalanceSummary, LenaDenaStatus } from "./types";
 

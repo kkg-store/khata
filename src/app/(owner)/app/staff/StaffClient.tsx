@@ -26,7 +26,7 @@ import {
   Mail,
   User,
 } from "lucide-react";
-import { AttendanceStatus, UserRole, PermissionKey } from "@/generated/prisma/client";
+import { AttendanceStatus, UserRole, PermissionKey } from "@/generated/prisma/enums";
 import { Tabs } from "@/components/ui/Tabs";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
 import { Sheet } from "@/components/ui/Sheet";

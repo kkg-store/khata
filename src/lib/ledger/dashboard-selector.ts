@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import { formatPaisa } from "@/lib/money";
-import { PartyType, TransactionType } from "@/generated/prisma/client";
+import { PartyType, TransactionType } from "@/generated/prisma/enums";
 
 export interface DebtorItem {
   id: string;

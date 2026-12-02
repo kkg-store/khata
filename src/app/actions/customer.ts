@@ -10,22 +10,101 @@ import { formatPaisa, pkrStringToPaisa } from "@/lib/money";
 import { createAuditLog } from "@/lib/ledger/audit";
 import { PaymentMethod, TransactionType } from "@/generated/prisma/enums";
 
-// Re-export modern feature actions for customer portal
-export {
-  confirmCustomerEntryAction,
-  disputeCustomerEntryAction,
-  submitCustomerPaymentProofAction,
-  submitCustomerPromiseAction,
-  placeCustomerOrderAction,
-  reportOrderProblemAction,
-  emailCustomerReceiptAction,
-  updateCustomerConsentSettingsAction,
-  inviteHouseholdMemberAction,
-  removeHouseholdMemberAction,
-  updateCustomerProfileAction,
-  requestCustomerDataDeletionAction,
-  submitCustomerHelpTicketAction,
+// Re-export modern feature actions for customer portal as explicit async functions
+// so Next.js 16 Turbopack recognizes every export in this "use server" file.
+import {
+  confirmCustomerEntryAction as confirmCustomerEntryActionImpl,
+  disputeCustomerEntryAction as disputeCustomerEntryActionImpl,
+  submitCustomerPaymentProofAction as submitCustomerPaymentProofActionImpl,
+  submitCustomerPromiseAction as submitCustomerPromiseActionImpl,
+  placeCustomerOrderAction as placeCustomerOrderActionImpl,
+  reportOrderProblemAction as reportOrderProblemActionImpl,
+  emailCustomerReceiptAction as emailCustomerReceiptActionImpl,
+  updateCustomerConsentSettingsAction as updateCustomerConsentSettingsActionImpl,
+  inviteHouseholdMemberAction as inviteHouseholdMemberActionImpl,
+  removeHouseholdMemberAction as removeHouseholdMemberActionImpl,
+  updateCustomerProfileAction as updateCustomerProfileActionImpl,
+  requestCustomerDataDeletionAction as requestCustomerDataDeletionActionImpl,
+  submitCustomerHelpTicketAction as submitCustomerHelpTicketActionImpl,
 } from "@/features/customer/server/actions";
+
+export async function confirmCustomerEntryAction(
+  ...args: Parameters<typeof confirmCustomerEntryActionImpl>
+) {
+  return confirmCustomerEntryActionImpl(...args);
+}
+
+export async function disputeCustomerEntryAction(
+  ...args: Parameters<typeof disputeCustomerEntryActionImpl>
+) {
+  return disputeCustomerEntryActionImpl(...args);
+}
+
+export async function submitCustomerPaymentProofAction(
+  ...args: Parameters<typeof submitCustomerPaymentProofActionImpl>
+) {
+  return submitCustomerPaymentProofActionImpl(...args);
+}
+
+export async function submitCustomerPromiseAction(
+  ...args: Parameters<typeof submitCustomerPromiseActionImpl>
+) {
+  return submitCustomerPromiseActionImpl(...args);
+}
+
+export async function placeCustomerOrderAction(
+  ...args: Parameters<typeof placeCustomerOrderActionImpl>
+) {
+  return placeCustomerOrderActionImpl(...args);
+}
+
+export async function reportOrderProblemAction(
+  ...args: Parameters<typeof reportOrderProblemActionImpl>
+) {
+  return reportOrderProblemActionImpl(...args);
+}
+
+export async function emailCustomerReceiptAction(
+  ...args: Parameters<typeof emailCustomerReceiptActionImpl>
+) {
+  return emailCustomerReceiptActionImpl(...args);
+}
+
+export async function updateCustomerConsentSettingsAction(
+  ...args: Parameters<typeof updateCustomerConsentSettingsActionImpl>
+) {
+  return updateCustomerConsentSettingsActionImpl(...args);
+}
+
+export async function inviteHouseholdMemberAction(
+  ...args: Parameters<typeof inviteHouseholdMemberActionImpl>
+) {
+  return inviteHouseholdMemberActionImpl(...args);
+}
+
+export async function removeHouseholdMemberAction(
+  ...args: Parameters<typeof removeHouseholdMemberActionImpl>
+) {
+  return removeHouseholdMemberActionImpl(...args);
+}
+
+export async function updateCustomerProfileAction(
+  ...args: Parameters<typeof updateCustomerProfileActionImpl>
+) {
+  return updateCustomerProfileActionImpl(...args);
+}
+
+export async function requestCustomerDataDeletionAction(
+  ...args: Parameters<typeof requestCustomerDataDeletionActionImpl>
+) {
+  return requestCustomerDataDeletionActionImpl(...args);
+}
+
+export async function submitCustomerHelpTicketAction(
+  ...args: Parameters<typeof submitCustomerHelpTicketActionImpl>
+) {
+  return submitCustomerHelpTicketActionImpl(...args);
+}
 
 export async function getCustomerOverviewAction(selectedPartyId?: string) {
   const ctx = await requireCustomerContext(selectedPartyId);
