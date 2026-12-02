@@ -67,3 +67,25 @@ export const ASCII_DIVIDERS = {
   receiptEdge: "+------------------------------+",
   receiptRow: "| ITEM            QTY   AMOUNT |",
 };
+
+export {
+  terminalDemo,
+  terminalDemoLines,
+  divider,
+  dividers,
+  cornerBracket,
+  wordmarkBanner,
+  loadingBar,
+  loadingBarFrames,
+  scene404,
+  scene500,
+  sceneOffline,
+  sceneMaintenance,
+  wordmark,
+  formatProgressBar,
+  formatReceiptRow,
+  receiptBorder,
+  asciiSpinners,
+  brailleSpinners,
+  dotSpinners,
+} from "@/lib/art/ascii";

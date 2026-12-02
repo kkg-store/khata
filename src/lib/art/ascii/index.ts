@@ -133,6 +133,50 @@ export const dividers = {
   receipt: "+------------------------------+",
 } as const;
 
+export const divider = dividers.dash;
+
+/**
+ * Feature Card Corner Brackets
+ */
+export const cornerBracket = {
+  topLeft: ["+--", "|  "],
+  topRight: ["--+", "  |"],
+  bottomLeft: ["|  ", "+--"],
+  bottomRight: ["  |", "--+"],
+} as const;
+
+/**
+ * Footer Wordmark Banner (33x7 rectangular ASCII scene)
+ */
+export const wordmarkBanner: AsciiScene = {
+  name: "wordmark_banner",
+  width: 33,
+  height: 7,
+  label: "KKGS Khata ASCII wordmark banner",
+  lines: [
+    "+-------------------------------+",
+    "|  #   #  #   #   ###    ####   |",
+    "|  #  #   #  #   #      #       |",
+    "|  ###    ###    # ###   ###    |",
+    "|  #  #   #  #   #   #      #   |",
+    "|  #   #  #   #   ###   ####    |",
+    "+-------------------------------+",
+  ],
+} as const;
+
+/**
+ * Loading Bar Animation Frames (27 chars each)
+ */
+export const loadingBarFrames: readonly string[] = [
+  "[####----------------]  20%",
+  "[########------------]  40%",
+  "[############--------]  60%",
+  "[################----]  80%",
+  "[####################] 100%",
+] as const;
+
+export const loadingBar = loadingBarFrames;
+
 /**
  * Formats an ASCII tabular progress bar with integer fill.
  * E.g. [##########----------] 50%
@@ -191,8 +235,20 @@ export const terminalDemoLines: readonly string[] = [
   "+------------------------------------+",
 ] as const;
 
+export const terminalDemo: AsciiScene = {
+  name: "terminal_demo",
+  width: 67,
+  height: 10,
+  label: "Sample KKGS Khata ledger entry terminal output",
+  lines: terminalDemoLines.map((line) => line.padEnd(67, " ")),
+} as const;
+
 export const ASCII_SCENES = {
   wordmark,
+  wordmark_banner: wordmarkBanner,
+  wordmarkBanner,
+  terminal_demo: terminalDemo,
+  terminalDemo,
   scene_404: scene404,
   scene404,
   scene_500: scene500,

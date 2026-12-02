@@ -565,3 +565,92 @@ export const shopkeeper: SpriteData = {
     "................",
   ],
 } as const;
+
+/**
+ * 18x18 px. Step 1 illustration: Customer list with status indicators.
+ * Primary usage: Landing page "How it works" section.
+ */
+export const customerList: SpriteData = {
+  name: "customer_list",
+  width: 18,
+  height: 18,
+  description: "Customer khata list with status indicators",
+  grid: [
+    "..PPPPPPPPPPPPPP..",
+    ".PWWWWWWWWWWWWWWP.",
+    ".PWPPPPPPPPPPPPWP.",
+    ".PWWWWWWWWWWWWWWP.",
+    ".PWggWPPPPPPPPWWP.",
+    ".PWggWMMMMMMMMWWP.",
+    ".PWWWWWWWWWWWWWWP.",
+    ".PWrrWPPPPPPPPWWP.",
+    ".PWrrWMMMMMMMMWWP.",
+    ".PWWWWWWWWWWWWWWP.",
+    ".PWyyWPPPPPPPPWWP.",
+    ".PWyyWMMMMMMMMWWP.",
+    ".PWWWWWWWWWWWWWWP.",
+    ".PWggWPPPPPPPPWWP.",
+    ".PWggWMMMMMMMMWWP.",
+    ".PWWWWWWWWWWWWWWP.",
+    ".PBBBBBBBBBBBBBBP.",
+    "..PPPPPPPPPPPPPP..",
+  ],
+} as const;
+
+/**
+ * 18x16 px. Step 2 illustration: Open ledger book with brass coin.
+ * Primary usage: Landing page "How it works" section.
+ */
+export const ledgerCoin: SpriteData = {
+  name: "ledger_coin",
+  width: 18,
+  height: 16,
+  description: "Open ledger book with Pakistani brass coin",
+  grid: [
+    "..................",
+    "..................",
+    "...........oooo...",
+    "..........ohhyyo..",
+    "PPPPPPPP.ohhyyyyo.",
+    "PWWWWWWPPohyyyyyo.",
+    "PWMMMMWPWoyyyyyyo.",
+    "PWWWWWWPPoyyyyyyo.",
+    "PWMMMMWPPWoyyyyoP.",
+    "PWWWWWWPPWWooooWP.",
+    "PWMMMMWPPWMMMMMWP.",
+    "PWWWWWWPPWWWWWWWP.",
+    "PWMMMMWPPWMMMMMWP.",
+    "PWWWWWWPPWWWWWWWP.",
+    "PPPPPPPPPPPPPPPPP.",
+    "..................",
+  ],
+} as const;
+
+/**
+ * 18x16 px. Step 3 illustration: Reminder bell paired with receipt envelope.
+ * Primary usage: Landing page "How it works" section.
+ */
+export const bellEnvelope: SpriteData = {
+  name: "bell_envelope",
+  width: 18,
+  height: 16,
+  description: "Notification bell with receipt envelope",
+  grid: [
+    "....PP............",
+    "...PyyP...........",
+    "..PyyyyP..........",
+    "..PyhhhyP.........",
+    "..PyyyyyP.........",
+    ".PyyyyyyyP........",
+    ".PPPPPPPPP........",
+    "....PooP.PPPPPPPP.",
+    "........PWPWWWWPWP",
+    "........PWWPWWPWWP",
+    "........PWWWPPWWWP",
+    "........PWWWWWWWWP",
+    "........PMMMMMMMMP",
+    "........PPPPPPPPPP",
+    "..................",
+    "..................",
+  ],
+} as const;

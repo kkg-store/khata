@@ -30,6 +30,9 @@ import {
   pencil,
   flag,
   shopkeeper,
+  customerList,
+  ledgerCoin,
+  bellEnvelope,
 } from "./static";
 import {
   ledgerFlip,
@@ -65,6 +68,7 @@ export const SPRITES = {
   shield,
   truck,
   box,
+  chart: chartBars,
   chart_bars: chartBars,
   chartBars,
   phone,
@@ -76,6 +80,12 @@ export const SPRITES = {
   pencil,
   flag,
   shopkeeper,
+  customer_list: customerList,
+  customerList,
+  ledger_coin: ledgerCoin,
+  ledgerCoin,
+  bell_envelope: bellEnvelope,
+  bellEnvelope,
 
   // Animated sequences
   ledger_flip: ledgerFlip,

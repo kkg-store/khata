@@ -1,0 +1,41 @@
+{
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "releaseDate": "2026-12-02",
+  "isPlaceholder": true,
+  "fileSizeBytes": 8642560,
+  "fileSizeLabel": "8.2 MB",
+  "minAndroid": "Android 8.0 (Oreo)",
+  "packageId": "pk.kkgs.khata",
+  "apkPath": "/apk/kkgs-khata-v1.0.0.apk",
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "changelog": {
+    "en": [
+      "Initial Android release built as a Trusted Web Activity wrapping the full KKGS Khata web app.",
+      "Offline-ready quick entry and receipt queue with automatic background sync.",
+      "Full English (LTR) and Urdu (RTL) support with thermal-style digital receipts."
+    ],
+    "ur": [
+      "اینڈرائیڈ کے لیے پہلا ریلیز جو مکمل کے کے جی ایس کھاتہ ویب ایپ پر مبنی ہے۔",
+      "آف لائن انٹری اور رسید کی قطار، انٹرنیٹ آتے ہی خودکار سنک کے ساتھ۔",
+      "مکمل اردو (RTL) اور انگریزی سپورٹ اور تھرمل طرز کی ڈیجیٹل رسیدیں۔"
+    ]
+  },
+  "permissions": [
+    {
+      "name": "INTERNET",
+      "reasonEn": "Syncs your khata entries, receipts, and backups with your account.",
+      "reasonUr": "آپ کے کھاتہ اندراجات، رسیدوں اور بیک اپ کو اکاؤنٹ کے ساتھ سنک کرنے کے لیے۔"
+    },
+    {
+      "name": "CAMERA",
+      "reasonEn": "Used only when you scan product barcodes at the counter or QR codes.",
+      "reasonUr": "صرف کاؤنٹر پر بارکوڈ یا کیو آر کوڈ اسکین کرنے کے لیے استعمال ہوتا ہے۔"
+    },
+    {
+      "name": "POST_NOTIFICATIONS",
+      "reasonEn": "Shows optional alerts for new customer orders and sync reminders.",
+      "reasonUr": "نئے کسٹمر آرڈرز اور سنک یاددہانیوں کی اختیاری اطلاعات دکھانے کے لیے۔"
+    }
+  ]
+}
