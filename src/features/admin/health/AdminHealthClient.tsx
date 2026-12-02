@@ -60,6 +60,15 @@ export interface AdminHealthClientProps {
       targetId: string;
       createdAt: string;
     }>;
+    brokenLinks: {
+      total404Count: number;
+      uniquePathsCount: number;
+      entries: Array<{
+        path: string;
+        count: number;
+        lastSeenAt: string;
+      }>;
+    };
   };
 }
 
@@ -270,6 +279,68 @@ export function AdminHealthClient({ initialHealth }: AdminHealthClientProps) {
           </div>
         </Card>
       </div>
+
+      {/* Broken links (404 telemetry) */}
+      <Card className="p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
+          <div>
+            <h3 className="text-sm font-bold text-[var(--text-strong)] flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-[var(--kkgs-pine)]" />
+              <span>Broken links</span>
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Sanitized 404 paths recorded without personal data.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary" className="text-[11px] tabular-nums">
+              Total 404s: {health.brokenLinks.total404Count}
+            </Badge>
+            <Badge variant="secondary" className="text-[11px] tabular-nums">
+              Unique paths: {health.brokenLinks.uniquePathsCount}
+            </Badge>
+          </div>
+        </div>
+
+        {health.brokenLinks.entries.length === 0 ? (
+          <div className="p-6 rounded-xl bg-[var(--paper)] border border-[var(--line)] text-center space-y-1.5">
+            <CheckCircle className="h-5 w-5 text-[var(--success)] mx-auto" />
+            <p className="text-xs font-semibold text-[var(--text-strong)]">
+              No broken links recorded
+            </p>
+            <p className="text-[11px] text-[var(--text-muted)]">
+              0 HTTP 404 responses have been logged in the current server process.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-xs border-collapse">
+              <thead className="bg-[var(--paper)] border-b border-[var(--line)]">
+                <tr className="text-[var(--text-muted)] text-[11px] font-semibold text-start">
+                  <th className="py-2.5 px-3 font-normal text-start">Path</th>
+                  <th className="py-2.5 px-3 font-normal text-end">Hits</th>
+                  <th className="py-2.5 px-3 font-normal text-end">Last seen</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--line)]">
+                {health.brokenLinks.entries.map((entry) => (
+                  <tr key={entry.path} className="hover:bg-[var(--muted-bg)]/40 transition">
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-[var(--text-strong)] break-all">
+                      {entry.path}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-[11px] font-semibold text-[var(--text-strong)] text-end tabular-nums whitespace-nowrap">
+                      {entry.count}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-[var(--text-muted)] text-end whitespace-nowrap">
+                      {new Date(entry.lastSeenAt).toLocaleString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
       {/* Recent System & Audit Activity Stream */}
       <Card className="p-5 space-y-4">

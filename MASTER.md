@@ -796,6 +796,18 @@ Sober, dense, fast. Pixel art only on empty states. Mask phone numbers and balan
 - Update available: banner "A new version is ready", button "Refresh".
 - Install prompt: bottom sheet with "Install KKGS Khata" and iOS instructions.
 
+## 13A. NOT-FOUND PAGES (ADDITIONS)
+- Every app has a designed 404: apps/web (one per route group: auth, owner, customer, admin, public) and apps/landing.
+- Return a real HTTP 404 status with noindex. Never show a stack trace, route list, or internal ID.
+- Owner, customer, and admin 404s render inside their own shell (sidebar and top bar stay), with a primary button "Go home" that goes to that role's home, a search field or command palette button, and 3 role-appropriate links (owner: Khata, Transactions, Counter; customer: Ledger, Pay, Receipts; admin: Users, Shops, Health).
+- Signed-out and public 404s are standalone: logo, art, "Go home", and "Sign in".
+- Landing 404: standalone page in the landing style with the ASCII closed-shop sign, a short line, and buttons "Back to home", "Download APK", and "Open web app". Fully Urdu and English (RTL).
+- Security: if a signed-in user requests another shop's or another customer's record by ID, return the same 404 as for a record that does not exist. Never reveal that it exists.
+- The art uses the ASCII 404 scene from the art catalog (aria-hidden, with a visually hidden text equivalent).
+- Log 404 paths (without personal data) to a counter that appears on /admin/health as a "Broken links" panel.
+- i18n keys: errors.notFound.title, errors.notFound.body, errors.notFound.home, errors.notFound.search, errors.notFound.signIn, plus a landing set. English and Urdu both required.
+- QA checks: visit /this-page-does-not-exist in every app at 320 to 1536 px wide, in English and Urdu, signed in and signed out, and confirm the status code is 404, the shell renders correctly, and there is no horizontal overflow.
+
 ## 14. MOTION SPEC
 - Respect OS reduced motion by default and add a user setting: Full, Reduced, Off. Show a gentle notice when reduced motion is detected, with a "Use full animations" button.
 - Page enter: fade and 12px rise, 250ms, using a client template.tsx (not AnimatePresence in layout).

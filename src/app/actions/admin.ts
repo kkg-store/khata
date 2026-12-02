@@ -10,6 +10,7 @@ import {
   verifyAdminAuditChain,
   GENESIS_ADMIN_HASH,
 } from "@/features/admin/audit/audit-helper";
+import { getBrokenLinksReport } from "@/server/monitoring/broken-links";
 
 // =============================================================================
 // SEED HELPERS
@@ -2585,6 +2586,7 @@ export async function getSystemHealthAction() {
       targetId: l.targetId,
       createdAt: l.createdAt.toISOString(),
     })),
+    brokenLinks: getBrokenLinksReport(),
   };
 }
 
