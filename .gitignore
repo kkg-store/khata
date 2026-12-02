@@ -48,3 +48,10 @@ next-env.d.ts
 .gemini/
 
 /src/generated/prisma
+
+# android / signing keys
+*.keystore
+*.jks
+*.p12
+android/*.keystore
+android/app/build/

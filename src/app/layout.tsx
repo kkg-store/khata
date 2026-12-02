@@ -14,6 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: `${branding.fullName} — Digital Khata, POS & Customer Ledger`,
     applicationName: `${branding.name} Khata`,
+    manifest: "/manifest.webmanifest",
     appleWebApp: {
       capable: true,
       statusBarStyle: "default",

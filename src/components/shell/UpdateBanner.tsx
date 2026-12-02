@@ -36,6 +36,19 @@ export function UpdateBanner() {
     return () => clearInterval(interval);
   }, []);
 
+  const handleRefresh = async () => {
+    try {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.controller?.postMessage({ type: "SKIP_WAITING" });
+        const registration = await navigator.serviceWorker.getRegistration();
+        registration?.waiting?.postMessage({ type: "SKIP_WAITING" });
+      }
+    } catch {
+      // Ignore service worker messaging errors before reload
+    }
+    window.location.reload();
+  };
+
   if (!hasUpdate || isDismissed) return null;
 
   return (
@@ -58,7 +71,7 @@ export function UpdateBanner() {
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => window.location.reload()}
+          onClick={handleRefresh}
           leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
           className="text-xs font-semibold !h-8 !px-2.5"
         >

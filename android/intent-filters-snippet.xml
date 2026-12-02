@@ -1,0 +1,56 @@
+<!--
+  Reference AndroidManifest.xml additions for Bubblewrap TWA project.
+  Apply these inside app/src/main/AndroidManifest.xml after running `bubblewrap init` / `bubblewrap update`.
+-->
+
+<!-- 1. Disable cleartext HTTP traffic on <application> -->
+<!--
+<application
+    ...
+    android:usesCleartextTraffic="false">
+-->
+
+<!-- 2. Display cutout & safe-area handling on LauncherActivity -->
+<!--
+<activity
+    android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+    android:exported="true"
+    android:theme="@style/Theme.LauncherActivity">
+    <meta-data
+        android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION"
+        android:value="800" />
+    <meta-data
+        android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR"
+        android:resource="@color/colorPrimary" />
+    <meta-data
+        android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR"
+        android:resource="@color/navigationColor" />
+-->
+
+<!-- 3. Deep links for secure receipts (/r/[token]), verification (/verify/[code]), and customer invites (/link) -->
+<intent-filter android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="https" />
+    <data android:host="khata.kkgs.pk" />
+    <data android:pathPrefix="/r/" />
+</intent-filter>
+
+<intent-filter android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="https" />
+    <data android:host="khata.kkgs.pk" />
+    <data android:pathPrefix="/verify/" />
+</intent-filter>
+
+<intent-filter android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="https" />
+    <data android:host="khata.kkgs.pk" />
+    <data android:pathPrefix="/link" />
+</intent-filter>

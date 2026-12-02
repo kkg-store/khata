@@ -1,0 +1,110 @@
+{
+  "name": "KKGS Khata — Kamran Karyana General Store",
+  "short_name": "KKGS",
+  "description": "Mobile-first digital udhaar ledger, POS, and customer portal for Kamran Karyana General Store.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F7F6",
+  "theme_color": "#2C423F",
+  "dir": "auto",
+  "lang": "en",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-monochrome.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "monochrome"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New entry",
+      "short_name": "New entry",
+      "description": "Record a new udhaar or cash entry",
+      "url": "/app?action=new-entry",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Paise mile",
+      "short_name": "Payment",
+      "description": "Record a customer payment",
+      "url": "/app?action=payment",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Scan item",
+      "short_name": "POS",
+      "description": "Open Counter POS and barcode scanner",
+      "url": "/app/pos",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "short_name": "Khata",
+      "description": "View customer khata list and balances",
+      "url": "/app/khata",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/owner-home-mobile.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Owner Home dashboard showing Lena hai, Dena hai, and today's recovery"
+    },
+    {
+      "src": "/screenshots/khata-profile-mobile.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Customer Khata ledger and receipt actions"
+    }
+  ]
+}

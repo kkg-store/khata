@@ -1,0 +1,76 @@
+{
+  "packageId": "pk.kkgs.khata",
+  "host": "khata.kkgs.pk",
+  "name": "KKGS Khata",
+  "launcherName": "KKGS",
+  "display": "standalone",
+  "themeColor": "#2C423F",
+  "themeColorDark": "#2C423F",
+  "navigationColor": "#F6F7F6",
+  "navigationColorDark": "#2C423F",
+  "navigationDividerColor": "#DADFDD",
+  "navigationDividerColorDark": "#4C5B61",
+  "backgroundColor": "#F6F7F6",
+  "enableNotifications": true,
+  "startUrl": "/app",
+  "iconUrl": "https://khata.kkgs.pk/icons/icon-512.png",
+  "maskableIconUrl": "https://khata.kkgs.pk/icons/maskable-512.png",
+  "monochromeIconUrl": "https://khata.kkgs.pk/icons/icon-monochrome.svg",
+  "splashScreenFadeOutDuration": 800,
+  "signingKey": {
+    "path": "C:\\kkgs-secrets\\kkgs-release.keystore",
+    "alias": "kkgs-khata-key"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "New entry",
+      "shortName": "New entry",
+      "url": "https://khata.kkgs.pk/app?action=new-entry",
+      "chosenIconUrl": "https://khata.kkgs.pk/icons/icon-192.png"
+    },
+    {
+      "name": "Paise mile",
+      "shortName": "Payment",
+      "url": "https://khata.kkgs.pk/app?action=payment",
+      "chosenIconUrl": "https://khata.kkgs.pk/icons/icon-192.png"
+    },
+    {
+      "name": "Scan item",
+      "shortName": "POS",
+      "url": "https://khata.kkgs.pk/app/pos",
+      "chosenIconUrl": "https://khata.kkgs.pk/icons/icon-192.png"
+    },
+    {
+      "name": "Customers",
+      "shortName": "Khata",
+      "url": "https://khata.kkgs.pk/app/khata",
+      "chosenIconUrl": "https://khata.kkgs.pk/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://khata.kkgs.pk/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": false
+    },
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://khata.kkgs.pk/",
+  "minSdkVersion": 21,
+  "orientation": "any",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}
