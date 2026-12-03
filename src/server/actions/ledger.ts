@@ -13,7 +13,7 @@ import {
   TransactionType,
 } from "@/generated/prisma/client";
 
-export const CreateLedgerEntryInputSchema = z.object({
+const CreateLedgerEntryInputSchema = z.object({
   partyId: z.string(),
   type: z.enum(["UDHAAR_GIVEN", "PAYMENT_RECEIVED", "DISCOUNT_WAIVER"]),
   amountPaisa: z.number().int().positive(),
@@ -346,7 +346,13 @@ export async function deleteLedgerEntryAction(
   });
 }
 
-export const softDeleteEntry = deleteLedgerEntryAction;
+export async function softDeleteEntry(
+  transactionId: string,
+  reason?: string,
+  shopIdParam?: string
+): Promise<{ success: true; undoToken: string; expiresAt: string }> {
+  return deleteLedgerEntryAction(transactionId, reason, shopIdParam);
+}
 
 /**
  * 2.3 Khata: undoAction(undoToken)
@@ -461,4 +467,9 @@ export async function undoAction(
   });
 }
 
-export const undoEntry = undoAction;
+export async function undoEntry(
+  undoToken: string,
+  shopIdParam?: string
+): Promise<{ success: true; restoredEntityId: string }> {
+  return undoAction(undoToken, shopIdParam);
+}

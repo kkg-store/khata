@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db/prisma";
 import { requireShopMember } from "@/server/authz";
 import { ReceiptDeliveryStatus } from "@/generated/prisma/client";
 
-export const ResendReceiptInputSchema = z.object({
+const ResendReceiptInputSchema = z.object({
   receiptId: z.string(),
   channel: z.enum(["EMAIL", "WHATSAPP"]),
   targetAddress: z.string(),

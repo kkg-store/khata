@@ -6,7 +6,7 @@ import { requireShopMember } from "@/server/authz";
 import { getCashbookSummary } from "@/server/queries/cashbook";
 import { createAuditChainEntry } from "@/server/audit";
 
-export const CloseDayEndInputSchema = z.object({
+const CloseDayEndInputSchema = z.object({
   actualCashCountPaisa: z.number().int(),
   closingNotes: z.string().optional(),
 });

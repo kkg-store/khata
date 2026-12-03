@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { requireAdmin } from "@/server/authz";
 
-export const RevealUserPiiInputSchema = z.object({
+const RevealUserPiiInputSchema = z.object({
   userId: z.string(),
   reason: z.string().min(10, "A valid reason of at least 10 characters is required"),
 });
@@ -56,7 +56,7 @@ export async function revealUserPiiAction(
   };
 }
 
-export const ToggleGlobalKillSwitchInputSchema = z.object({
+const ToggleGlobalKillSwitchInputSchema = z.object({
   enabled: z.boolean(),
   reason: z.string().min(10, "A valid reason of at least 10 characters is required"),
 });

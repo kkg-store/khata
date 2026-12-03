@@ -8,7 +8,7 @@ import { createAuditChainEntry } from "@/server/audit";
 import { getCustomerProfile, PartyDetailDto } from "@/server/queries/khata";
 import { PaymentMethod } from "@/generated/prisma/client";
 
-export const CreateCustomerInputSchema = z.object({
+const CreateCustomerInputSchema = z.object({
   name: z.string().min(2),
   urduName: z.string().optional(),
   phone: z.string().optional(),
@@ -120,7 +120,7 @@ export async function confirmLedgerEntryAction(
   };
 }
 
-export const DisputeLedgerEntryInputSchema = z.object({
+const DisputeLedgerEntryInputSchema = z.object({
   transactionId: z.string(),
   disputeReason: z.string().min(5),
   photoUrl: z.string().optional(),
@@ -155,7 +155,7 @@ export async function disputeLedgerEntryAction(
   return { success: true, isDisputed: true };
 }
 
-export const SubmitPaymentProofInputSchema = z.object({
+const SubmitPaymentProofInputSchema = z.object({
   amountPaisa: z.number().int().positive(),
   paymentMethod: z.enum(["EASYPAISA", "JAZZCASH", "BANK"]),
   transactionReference: z.string().min(4),
@@ -191,7 +191,7 @@ export async function submitPaymentProofAction(
   };
 }
 
-export const PromiseToPayInputSchema = z.object({
+const PromiseToPayInputSchema = z.object({
   promiseDate: z.string(),
   expectedAmountPaisa: z.number().int().optional(),
   note: z.string().optional(),
@@ -223,7 +223,7 @@ export async function promiseToPayAction(
   };
 }
 
-export const LinkKhataInputSchema = z.object({
+const LinkKhataInputSchema = z.object({
   method: z.enum(["INVITE_CODE", "PHONE_REQUEST", "QR_CODE"]),
   inviteCode: z.string().optional(),
   shopSlug: z.string().optional(),

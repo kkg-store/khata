@@ -6,7 +6,7 @@ import { requireShopMember } from "@/server/authz";
 import { createLedgerEntryAction } from "./ledger";
 import { formatPaisa } from "@/server/money";
 
-export const QuickEntryInputSchema = z.object({
+const QuickEntryInputSchema = z.object({
   partyId: z.string().optional(),
   type: z.enum(["UDHAAR_GIVEN", "PAYMENT_RECEIVED", "EXPENSE"]),
   amountPaisa: z.number().int().positive(),

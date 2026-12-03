@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db/prisma";
 import { getAuthenticatedSessionOrNull } from "@/lib/auth/guards";
 import { UserRole } from "@/generated/prisma/client";
 
-export const SignUpInputSchema = z.object({
+const SignUpInputSchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
   password: z.string().min(8),
@@ -74,7 +74,7 @@ export async function signUpAction(
   };
 }
 
-export const VerifyOtpInputSchema = z.object({
+const VerifyOtpInputSchema = z.object({
   email: z.string().email(),
   otp: z.string().length(6),
   purpose: z.enum(["SIGNUP_VERIFY", "NEW_DEVICE_LOGIN", "PASSWORD_RESET"]),
@@ -145,7 +145,7 @@ export async function verifyOtpAction(
   };
 }
 
-export const OnboardOwnerShopInputSchema = z.object({
+const OnboardOwnerShopInputSchema = z.object({
   shopName: z.string().min(2),
   fullName: z.string().min(3),
   phone: z.string().min(10),

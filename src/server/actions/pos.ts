@@ -8,7 +8,7 @@ import { formatPaisa } from "@/server/money";
 import { createAuditChainEntry } from "@/server/audit";
 import { PaymentMethod, ReceiptType, TransactionType } from "@/generated/prisma/client";
 
-export const CompletePosSaleInputSchema = z.object({
+const CompletePosSaleInputSchema = z.object({
   items: z.array(
     z.object({
       productId: z.string(),
@@ -33,7 +33,7 @@ export interface PriceUpdatePreviewDto {
   formattedNew: string;
 }
 
-export const BulkPriceUpdateInputSchema = z.object({
+const BulkPriceUpdateInputSchema = z.object({
   categoryId: z.string().optional(),
   adjustmentType: z.enum(["PERCENTAGE", "FIXED"]),
   adjustmentValue: z.number(),
