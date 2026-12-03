@@ -1,6 +1,6 @@
 {
   "packageId": "pk.kkgs.khata",
-  "host": "khata.kkgs.pk",
+  "host": "khata-kkgstore.vercel.app",
   "name": "KKGS Khata",
   "launcherName": "KKGS",
   "display": "standalone",
@@ -13,9 +13,9 @@
   "backgroundColor": "#F6F7F6",
   "enableNotifications": true,
   "startUrl": "/app",
-  "iconUrl": "https://khata.kkgs.pk/icons/icon-512.png",
-  "maskableIconUrl": "https://khata.kkgs.pk/icons/maskable-512.png",
-  "monochromeIconUrl": "https://khata.kkgs.pk/icons/icon-monochrome.svg",
+  "iconUrl": "https://khata-kkgstore.vercel.app/icons/icon-512.png",
+  "maskableIconUrl": "https://khata-kkgstore.vercel.app/icons/maskable-512.png",
+  "monochromeIconUrl": "https://khata-kkgstore.vercel.app/icons/icon-monochrome.svg",
   "splashScreenFadeOutDuration": 800,
   "signingKey": {
     "path": "C:\\kkgs-secrets\\kkgs-release.keystore",
@@ -27,30 +27,30 @@
     {
       "name": "New entry",
       "shortName": "New entry",
-      "url": "https://khata.kkgs.pk/app?action=new-entry",
-      "chosenIconUrl": "https://khata.kkgs.pk/icons/icon-192.png"
+      "url": "https://khata-kkgstore.vercel.app/app?action=new-entry",
+      "chosenIconUrl": "https://khata-kkgstore.vercel.app/icons/icon-192.png"
     },
     {
       "name": "Paise mile",
       "shortName": "Payment",
-      "url": "https://khata.kkgs.pk/app?action=payment",
-      "chosenIconUrl": "https://khata.kkgs.pk/icons/icon-192.png"
+      "url": "https://khata-kkgstore.vercel.app/app?action=payment",
+      "chosenIconUrl": "https://khata-kkgstore.vercel.app/icons/icon-192.png"
     },
     {
       "name": "Scan item",
       "shortName": "POS",
-      "url": "https://khata.kkgs.pk/app/pos",
-      "chosenIconUrl": "https://khata.kkgs.pk/icons/icon-192.png"
+      "url": "https://khata-kkgstore.vercel.app/app/pos",
+      "chosenIconUrl": "https://khata-kkgstore.vercel.app/icons/icon-192.png"
     },
     {
       "name": "Customers",
       "shortName": "Khata",
-      "url": "https://khata.kkgs.pk/app/khata",
-      "chosenIconUrl": "https://khata.kkgs.pk/icons/icon-192.png"
+      "url": "https://khata-kkgstore.vercel.app/app/khata",
+      "chosenIconUrl": "https://khata-kkgstore.vercel.app/icons/icon-192.png"
     }
   ],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://khata.kkgs.pk/manifest.webmanifest",
+  "webManifestUrl": "https://khata-kkgstore.vercel.app/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {
     "locationDelegation": {
@@ -66,7 +66,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://khata.kkgs.pk/",
+  "fullScopeUrl": "https://khata-kkgstore.vercel.app/",
   "minSdkVersion": 21,
   "orientation": "any",
   "fingerprints": [],
