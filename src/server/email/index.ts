@@ -1,5 +1,5 @@
-import nodemailer from "nodemailer";
 import { render } from "@react-email/render";
+import { sendEmail } from "@/lib/email/send-email";
 import { prisma } from "@/lib/db/prisma";
 import { ReceiptDeliveryStatus } from "@/generated/prisma/enums";
 import { ReceiptEmail, ReceiptEmailProps, renderReceiptPlainText } from "@/emails/ReceiptEmail";
@@ -33,99 +33,20 @@ export async function deliverEmail(options: SendEmailOptions): Promise<SendEmail
     };
   }
 
-  const providerName = (process.env.EMAIL_PROVIDER || "console").toLowerCase();
-  const defaultFrom = process.env.EMAIL_FROM || "KKGS Khata <noreply@kkgs.pk>";
-  const from = options.from || defaultFrom;
+  const result = await sendEmail({
+    to,
+    from: options.from,
+    subject: options.subject,
+    html: options.html,
+    text: options.text,
+    tags: options.tags,
+  });
 
-  // 1. Resend Transport
-  if ((providerName === "resend" || process.env.RESEND_API_KEY) && process.env.RESEND_API_KEY) {
-    try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from,
-          to: [to],
-          subject: options.subject,
-          html: options.html,
-          text: options.text,
-          tags: options.tags
-            ? Object.entries(options.tags).map(([name, value]) => ({ name, value }))
-            : undefined,
-        }),
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        return {
-          success: false,
-          error: `Resend error (${res.status}): ${errText}`,
-          provider: "resend",
-        };
-      }
-
-      const json = (await res.json()) as { id?: string };
-      return {
-        success: true,
-        messageId: json.id,
-        provider: "resend",
-      };
-    } catch (err: unknown) {
-      return {
-        success: false,
-        error: err instanceof Error ? err.message : String(err),
-        provider: "resend",
-      };
-    }
-  }
-
-  // 2. SMTP Transport
-  if (providerName === "smtp" && process.env.SMTP_USER && process.env.SMTP_PASS) {
-    try {
-      const port = Number(process.env.SMTP_PORT || 465);
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST || "smtp.gmail.com",
-        port,
-        secure: port === 465,
-        auth: {
-          user: process.env.SMTP_USER.trim(),
-          pass: process.env.SMTP_PASS.replace(/\s+/g, ""),
-        },
-      });
-
-      const info = await transporter.sendMail({
-        from,
-        to,
-        subject: options.subject,
-        html: options.html,
-        text: options.text,
-      });
-
-      return {
-        success: true,
-        messageId: info.messageId,
-        provider: "smtp",
-      };
-    } catch (err: unknown) {
-      return {
-        success: false,
-        error: err instanceof Error ? err.message : String(err),
-        provider: "smtp",
-      };
-    }
-  }
-
-  // 3. Safe local/development console fallback
-  console.info(
-    `[KKGS Email Console Preview]\nTo: ${to}\nFrom: ${from}\nSubject: ${options.subject}\n\n${options.text}`
-  );
   return {
-    success: true,
-    messageId: `dev_${Date.now()}`,
-    provider: "console",
+    success: result.success,
+    messageId: result.messageId,
+    error: result.error,
+    provider: result.provider === "gmail-smtp" ? "smtp" : result.provider,
   };
 }
 

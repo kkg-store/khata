@@ -12,7 +12,7 @@ export interface SendEmailResult {
   success: boolean;
   messageId?: string;
   error?: string;
-  provider: "resend" | "smtp" | "console";
+  provider: "brevo" | "resend" | "smtp" | "console";
 }
 
 export interface EmailProvider {

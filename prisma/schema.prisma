@@ -1557,3 +1557,47 @@ model ReceiptSequence {
 
 
 
+
+enum ShopMode {
+  OFFLINE
+  ONLINE
+  HYBRID
+}
+
+model ShopFeature {
+  id        String   @id @default(cuid())
+  shopId    String
+  key       String
+  enabled   Boolean  @default(true)
+  config    Json?
+  updatedAt DateTime @updatedAt
+
+  @@unique([shopId, key])
+  @@index([shopId])
+}
+
+model OutboxEvent {
+  id             String    @id @default(cuid())
+  shopId         String
+  eventName      String
+  payload        Json
+  idempotencyKey String    @unique
+  status         String    @default("pending")
+  attempts       Int       @default(0)
+  processedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([shopId, status, createdAt])
+}
+
+model IdempotencyKey {
+  id          String   @id @default(cuid())
+  shopId      String
+  key         String
+  payloadHash String
+  response    Json?
+  createdAt   DateTime @default(now())
+
+  @@unique([shopId, key])
+  @@index([shopId])
+}

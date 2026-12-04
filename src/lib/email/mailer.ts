@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import { sendEmail } from "@/lib/email/send-email";
 
 export interface ShopBrandingForEmail {
   name: string;
@@ -28,61 +28,10 @@ function escapeHtml(str: string): string {
 }
 
 async function deliverEmail(to: string, subject: string, html: string, text: string): Promise<void> {
-  const provider = process.env.EMAIL_PROVIDER ?? "console";
-  const from = process.env.EMAIL_FROM ?? "KKGS Khata <noreply@kkgs.pk>";
-
-  if (provider === "resend" && process.env.RESEND_API_KEY) {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ from, to: [to], subject, html, text }),
-    });
-    if (!res.ok) {
-      const errBody = await res.text();
-      throw new Error(`Resend error (${res.status}): ${errBody}`);
-    }
-    return;
+  const result = await sendEmail({ to, subject, html, text });
+  if (!result.success) {
+    throw new Error(result.error || "Email delivery failed across all providers");
   }
-
-  if (provider === "smtp" && process.env.SMTP_USER && process.env.SMTP_PASS) {
-    const port = Number(process.env.SMTP_PORT ?? 465);
-    const cleanUser = process.env.SMTP_USER.trim();
-    const cleanPass = process.env.SMTP_PASS.replace(/\s+/g, "");
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST ?? "smtp.gmail.com",
-      port,
-      secure: port === 465,
-      auth: {
-        user: cleanUser,
-        pass: cleanPass,
-      },
-    });
-
-    try {
-      await transporter.sendMail({ from, to, subject, html, text });
-      return;
-    } catch (err: unknown) {
-      const errMsg = err instanceof Error ? err.message : String(err);
-      console.error("[KKGS Mailer Error]:", errMsg);
-      if (
-        errMsg.includes("535") ||
-        errMsg.includes("BadCredentials") ||
-        errMsg.includes("EAUTH") ||
-        errMsg.includes("Username and Password not accepted")
-      ) {
-        throw new Error(
-          `Gmail SMTP Authentication Failed (535 BadCredentials): Gmail rejected username "${process.env.SMTP_USER}". Please verify your SMTP_USER and 16-character Google App Password in Vercel.`
-        );
-      }
-      throw new Error(`Email delivery failed: ${errMsg}`);
-    }
-  }
-
-  // Safe local dev fallback when SMTP/Resend isn't configured yet
-  console.info(`[KKGS Mail Preview] To=${to} | Subject=${subject}\n${text}`);
 }
 
 export async function sendOtpEmail(params: {

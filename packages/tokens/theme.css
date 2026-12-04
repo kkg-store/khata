@@ -1,55 +1,47 @@
-/* KKGS Khata — Canonical Theme CSS (MASTER 5.1) */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* Brand Palette */
-  --kkgs-pine:  #2C423F;
-  --kkgs-slate: #4C5B61;
-  --kkgs-sage:  #829191;
-  --kkgs-stone: #949B96;
-  --kkgs-mist:  #C5C5C5;
+  --kkgs-black:    #000000;
+  --kkgs-espresso: #1F150C;
+  --kkgs-umber:    #412D15;
+  --kkgs-cream:    #E1DCC9;
 
-  /* Surfaces */
-  --paper:        #F6F7F6;
-  --card:         #FFFFFF;
-  --muted-bg:     #EEF1F0;
-  --accent-soft:  #E3E9E7;
-  --line:         #DADFDD;
-  --line-strong:  #C5C5C5;
+  /* derived tints, computed only from the four colors above */
+  --cream-80: color-mix(in srgb, #E1DCC9 80%, #000000);
+  --cream-65: color-mix(in srgb, #E1DCC9 65%, #000000);
+  --cream-45: color-mix(in srgb, #E1DCC9 45%, #1F150C);
+  --cream-20: color-mix(in srgb, #E1DCC9 20%, #1F150C);
+  --cream-12: color-mix(in srgb, #E1DCC9 12%, #1F150C);
 
-  /* Typography */
-  --text-strong:  #2C423F;
-  --text-muted:   #4C5B61;
+  --paper:       #000000;
+  --card:        #1F150C;
+  --muted-bg:    #1F150C;
+  --accent-soft: #412D15;
+  --line:        var(--cream-20);
+  --line-strong: var(--cream-45);
 
-  /* Actions */
-  --primary:        #2C423F;
-  --primary-hover:  #243835;
-  --primary-active: #1D2E2B;
-  --primary-fg:     #FFFFFF;
-  --ring:           #4C5B61;
+  --text-strong: #E1DCC9;
+  --text-muted:  var(--cream-65);
 
-  /* Semantic Financial & Feedback */
-  --success: #2F7A5C;  --success-bg: #E4F1EA;
-  --danger:  #A4473A;  --danger-bg:  #F6E3DF;
-  --warning: #8A6012;  --warning-bg: #F5EBCF;
-  --info:    #4C5B61;  --info-bg:    #E6EBEC;
+  --primary:        #E1DCC9;
+  --primary-hover:  var(--cream-80);
+  --primary-active: var(--cream-65);
+  --primary-fg:     #000000;
+  --ring:           #E1DCC9;
 
-  /* Pixel Art Brass (Coins only) */
-  --brass:      #B8923A;
-  --brass-dark: #7A5A1E;
-  --brass-light:#E8D08A;
+  /* status: distinguish by icon, label and border style, never by hue */
+  --success: #E1DCC9;  --success-bg: #412D15;   /* check icon, solid border */
+  --danger:  #E1DCC9;  --danger-bg:  #000000;   /* alert icon, dashed cream border */
+  --warning: #E1DCC9;  --warning-bg: #1F150C;   /* triangle icon, double-line border */
+  --info:    var(--cream-65); --info-bg: #1F150C;
 
-  /* Charts */
-  --chart-1: #2C423F;
-  --chart-2: #4C5B61;
-  --chart-3: #829191;
-  --chart-4: #C5C5C5;
-  --chart-5: #2F7A5C;
+  --chart-1: #E1DCC9; --chart-2: var(--cream-65); --chart-3: var(--cream-45);
+  --chart-4: #412D15; --chart-5: var(--cream-20);
+  /* charts must also use distinct dash patterns, markers, or hatch fills so series stay readable */
 
-  /* Semantic Aliases for shadcn / components */
   --background: var(--paper);
   --foreground: var(--text-strong);
-  --popover: #FFFFFF;
+  --popover: #1F150C;
   --primary-foreground: var(--primary-fg);
   --secondary: var(--muted-bg);
   --secondary-foreground: var(--text-strong);
@@ -57,21 +49,36 @@
   --muted-foreground: var(--text-muted);
   --accent: var(--accent-soft);
   --accent-foreground: var(--text-strong);
-  --destructive: var(--danger);
-  --destructive-foreground: #FFFFFF;
+  --destructive: #E1DCC9;
   --border: var(--line);
   --input: var(--line-strong);
   --radius: 0.75rem;
-
-  /* Sidebar */
-  --sidebar: #FBFCFB;
+  --sidebar: #000000;
   --sidebar-foreground: var(--text-strong);
   --sidebar-primary: var(--primary);
-  --sidebar-accent: var(--accent-soft);
+  --sidebar-accent: #412D15;
   --sidebar-border: var(--line);
 
-  /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(44, 66, 63, 0.06);
-  --shadow-md: 0 8px 24px rgba(44, 66, 63, 0.10);
-  --shadow-pixel: 3px 3px 0 0 var(--kkgs-pine);
+  --shadow-sm: 0 1px 0 rgba(225, 220, 201, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.6);
+  --shadow-pixel: 3px 3px 0 0 #412D15;
+}
+
+::selection {
+  background-color: #E1DCC9;
+  color: #000000;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #412D15;
+  border-radius: 4px;
 }
