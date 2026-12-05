@@ -142,3 +142,23 @@ describe("promotions, loyalty, wallet, and bundles", () => {
     expect(computeBundleSavings(comps, 95000)).toBe(15000);
   });
 });
+
+import { computeReturnSummary, evaluateRemainingRadar } from "./index";
+
+describe("remaining items radar & returns", () => {
+  it("classifies out, running_out_week, healthy, and slow_moving items", () => {
+    expect(evaluateRemainingRadar({ itemId: "1", name: "Sugar", currentStock: 0, avgDailySales: 5, reorderLevel: 10 }).status).toBe("out");
+    expect(evaluateRemainingRadar({ itemId: "2", name: "Tea", currentStock: 10, avgDailySales: 2, reorderLevel: 8 }).status).toBe("running_out_week");
+    expect(evaluateRemainingRadar({ itemId: "3", name: "Rice", currentStock: 50, avgDailySales: 2, reorderLevel: 10 }).status).toBe("healthy");
+    expect(evaluateRemainingRadar({ itemId: "4", name: "Spice", currentStock: 10, avgDailySales: 0, reorderLevel: 5 }).status).toBe("slow_moving");
+  });
+
+  it("computes return refund, restock, and wastage", () => {
+    expect(
+      computeReturnSummary([
+        { qtyReturned: 2, unitPricePaisa: 5000, restockable: true },
+        { qtyReturned: 1, unitPricePaisa: 3000, restockable: false },
+      ])
+    ).toEqual({ refundPaisa: 13000, restockQty: 2, wastageQty: 1 });
+  });
+});

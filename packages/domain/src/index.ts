@@ -5,3 +5,5 @@ export * from "./promotions";
 export * from "./loyalty";
 export * from "./wallet";
 export * from "./bundles";
+export * from "./radar";
+export * from "./returns";
