@@ -1,5 +1,5 @@
 # KKGS Business — Live Status
 
-- **Current Wave:** Wave 1 / Wave 2 / Wave 3 (Autonomous Build)
-- **Last Completed:** `W0-A0-01`, `W0-A1-01`, `W0-A8-01`, `W0-A12-01`, `W1-A7-01`, `W1-A3-01`, `F20-API`, `M8-Gallery`
-- **Resume Here:** `W3-A4-01` (F07 Remaining Items Radar) & `W3-A5-01` (F17 Returns)
+- **Current Wave:** Wave 1 (Gate G0 PASSED)
+- **Last Completed:** `A1-01` / Gate G0 (`pnpm typecheck`, `14/14` domain tests, `111/111` routes built)
+- **Resume Here:** Wave 1 (`A4-01` Inventory v2, `A2-01` Checkout core, `A7-01` Storefront, `A6-01` Owner nav)
